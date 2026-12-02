@@ -430,7 +430,7 @@ const createStyles = (theme: ThemePalette) =>
   },
   errorText: {
     fontSize: 16,
-    color: yunke.error,
+    color: theme.error,
     textAlign: 'center',
     marginBottom: 16,
   },
