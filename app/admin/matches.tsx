@@ -50,7 +50,9 @@ export default function AdminMatchesScreen() {
       .select('id, fecha, rival, es_local, resultado_local, resultado_visitante, penales_local, penales_visitante, jugado, competicion, ubicacion, escudo_url, categorias:categoria_id(nombre)')
       .order('fecha', { ascending: false });
     if (error) Alert.alert('Error', error.message);
-    else setPartidos(data || []);
+    // Without generated DB types Supabase infers the categoria_id join as an array;
+    // at runtime a many-to-one join returns a single object.
+    else setPartidos((data ?? []) as unknown as Partido[]);
     setLoading(false);
   };
 

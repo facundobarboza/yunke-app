@@ -16,25 +16,6 @@ import 'react-native-reanimated';
 import { AuthProvider } from '@/src/contexts/AuthContext';
 import { AppThemeProvider, useThemeContext } from '@/src/contexts/ThemeContext';
 
-// Deep linking configuration
-const linking = {
-  prefixes: ['yunkeapp://', 'https://yunke.app'],
-  config: {
-    screens: {
-      '(tabs)': {
-        screens: {
-          index: '',
-          profile: 'profile',
-          calendar: 'calendar',
-          team: 'team',
-        },
-      },
-      'reset-password': 'reset-password',
-      modal: 'modal',
-    },
-  },
-};
-
 const queryClient = new QueryClient();
 
 export {
@@ -92,7 +73,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <View style={{ flex: 1 }}>
-          <Stack screenOptions={{ headerShown: false }} linking={linking}>
+          <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="reset-password" />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
