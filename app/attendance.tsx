@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -23,28 +23,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../components/EmptyState';
 import { FadeInUp } from '../components/FadeInUp';
 import { ScreenHeader } from '../components/ScreenHeader';
+import {
+  useAsistencias,
+  useCategoriasAsistencia,
+  useGuardarAsistencia,
+  useJugadoresCategoria,
+} from '../src/hooks/useAsistencia';
 import { useAuth } from '../src/hooks/useAuth';
 import { RequirePermission } from '../src/components/RequirePermission';
-import { supabase } from '../src/supabase';
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-type Categoria = {
-  id: number;
-  nombre: string;
-};
-
-type Jugador = {
-  id: string;
-  nombre: string;
-  apellido: string | null;
-  posicion: string | null;
-  foto_url: string | null;
-};
-
-/** jugador_id → true = presente, false = ausente, null = sin marcar */
-type AttendanceState = Record<string, boolean | null>;
+import type { AttendanceState, JugadorAsistencia as Jugador } from '../src/lib/queries/asistencias';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -63,109 +50,22 @@ function formatDisplayDate(date: Date): string {
 }
 
 // ---------------------------------------------------------------------------
-// Content (rendered only when permission is granted)
+// Attendance list (remounted per category + date, so its editable map is
+// initialized from the loaded asistencias without an effect)
 // ---------------------------------------------------------------------------
-function AttendanceContent() {
+type AttendanceListProps = {
+  jugadores: Jugador[];
+  initialAttendance: AttendanceState;
+  saving: boolean;
+  onSave: (attendance: AttendanceState) => void;
+};
+
+function AttendanceList({ jugadores, initialAttendance, saving, onSave }: AttendanceListProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { user } = useAuth();
 
-  const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(null);
-  const [jugadores, setJugadores] = useState<Jugador[]>([]);
-  const [attendance, setAttendance] = useState<AttendanceState>({});
-  const [initialDate] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(initialDate);
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  // -----------------------------------------------------------------------
-  // Data loading
-  // -----------------------------------------------------------------------
-  const loadAsistencias = useCallback(async (jugadorIds: string[], date: Date) => {
-    const dateStr = formatISODate(date);
-    const { data: asistencias } = await supabase
-      .from('asistencias')
-      .select('jugador_id, presente')
-      .in('jugador_id', jugadorIds)
-      .eq('fecha', dateStr);
-
-    const state: AttendanceState = {};
-    if (asistencias) {
-      for (const a of asistencias) {
-        state[a.jugador_id] = a.presente;
-      }
-    }
-    setAttendance(state);
-    setLoading(false);
-  }, []);
-
-  const loadJugadores = useCallback(async (categoriaId: number, date: Date) => {
-    setLoading(true);
-    const { data: jugs } = await supabase
-      .from('jugadores')
-      .select('*')
-      .eq('categoria_id', categoriaId)
-      .eq('is_active', true)
-      .order('nombre', { ascending: true });
-
-    setJugadores(jugs || []);
-
-    if (jugs && jugs.length > 0) {
-      await loadAsistencias(jugs.map((j) => j.id), date);
-    } else {
-      setAttendance({});
-      setLoading(false);
-    }
-  }, [loadAsistencias]);
-
-  const loadInitialData = useCallback(async (date: Date) => {
-    const { data: cats } = await supabase
-      .from('categorias')
-      .select('*')
-      .order('orden', { ascending: true });
-
-    if (cats && cats.length > 0) {
-      setCategorias(cats);
-      const firstId = cats[0].id;
-      setSelectedCategoria(firstId);
-      await loadJugadores(firstId, date);
-    } else {
-      setLoading(false);
-    }
-  }, [loadJugadores]);
-
-  // -----------------------------------------------------------------------
-  // Load on mount (loading starts as true)
-  // -----------------------------------------------------------------------
-  useEffect(() => {
-    loadInitialData(initialDate);
-  }, [loadInitialData, initialDate]);
-
-  // -----------------------------------------------------------------------
-  // Handlers
-  // -----------------------------------------------------------------------
-  const handleCategoriaPress = async (id: number) => {
-    setSelectedCategoria(id);
-    await loadJugadores(id, selectedDate);
-  };
-
-  const handleDateChange = (_event: unknown, date: Date) => {
-    if (Platform.OS === 'android') {
-      setShowDatePicker(false);
-    }
-    if (date.getTime() !== selectedDate.getTime()) {
-      setSelectedDate(date);
-      // Reload attendance for the new date in the same event, not in an effect
-      if (jugadores.length > 0) {
-        setLoading(true);
-        loadAsistencias(jugadores.map((j) => j.id), date);
-      }
-    }
-  };
+  const [attendance, setAttendance] = useState<AttendanceState>(initialAttendance);
 
   const toggleAttendance = (jugadorId: string) => {
     setAttendance((prev) => {
@@ -177,38 +77,6 @@ function AttendanceContent() {
       else next = null;
       return { ...prev, [jugadorId]: next };
     });
-  };
-
-  // -----------------------------------------------------------------------
-  // Save
-  // -----------------------------------------------------------------------
-  const handleSave = async () => {
-    if (!selectedCategoria || !user) return;
-    setSaving(true);
-
-    const dateStr = formatISODate(selectedDate);
-    const records = jugadores.map((j) => ({
-      jugador_id: j.id,
-      categoria_id: selectedCategoria,
-      fecha: dateStr,
-      presente: attendance[j.id] ?? false,
-      created_by: user.id,
-    }));
-
-    const { error } = await supabase
-      .from('asistencias')
-      .upsert(records, {
-        onConflict: 'jugador_id,fecha',
-        ignoreDuplicates: false,
-      });
-
-    setSaving(false);
-
-    if (error) {
-      Alert.alert('Error', `No se pudo guardar la asistencia: ${error.message}`);
-    } else {
-      Alert.alert('Guardado', 'Asistencia registrada correctamente.');
-    }
   };
 
   // -----------------------------------------------------------------------
@@ -260,8 +128,121 @@ function AttendanceContent() {
     );
   };
 
+  return (
+    <>
+      {/* Count header */}
+      <View style={styles.countContainer}>
+        <Text style={styles.countText}>
+          {presentes}/{total} presentes
+        </Text>
+      </View>
+
+      {/* Player list */}
+      <FlatList
+        data={jugadores}
+        keyExtractor={(item) => item.id}
+        renderItem={renderJugador}
+        contentContainerStyle={{ paddingBottom: 120 + insets.bottom, paddingTop: 10 }}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={<EmptyState title="No hay jugadores en esta categoría" icon="people-outline" />}
+      />
+
+      {/* Save button (fixed at bottom) */}
+      {jugadores.length > 0 && (
+        <View style={[styles.saveButtonContainer, { paddingBottom: insets.bottom + 16 }]}>
+          <Pressable
+            style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+            onPress={() => onSave(attendance)}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color={yunke.white} />
+            ) : (
+              <Text style={styles.saveButtonText}>Guardar Asistencia</Text>
+            )}
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Content (rendered only when permission is granted)
+// ---------------------------------------------------------------------------
+function AttendanceContent() {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(null);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  // -----------------------------------------------------------------------
+  // Data loading (query keys follow the selected category and date)
+  // -----------------------------------------------------------------------
+  const categoriasQuery = useCategoriasAsistencia();
+  const categorias = categoriasQuery.data ?? [];
+  const categoriaId = selectedCategoria ?? categorias[0]?.id ?? null;
+  const fechaISO = formatISODate(selectedDate);
+
+  const jugadoresQuery = useJugadoresCategoria(categoriaId);
+  const jugadores = jugadoresQuery.data;
+  const asistenciasQuery = useAsistencias(categoriaId, fechaISO, jugadores);
+
+  // Players with no rows skip the asistencias query (empty map), as before.
+  const attendanceReady =
+    !!jugadores && (jugadores.length === 0 || asistenciasQuery.data !== undefined);
+
+  const guardarAsistencia = useGuardarAsistencia();
+
+  // -----------------------------------------------------------------------
+  // Handlers
+  // -----------------------------------------------------------------------
+  const handleCategoriaPress = (id: number) => {
+    setSelectedCategoria(id);
+  };
+
+  const handleDateChange = (_event: unknown, date: Date) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+    if (date.getTime() !== selectedDate.getTime()) {
+      setSelectedDate(date);
+    }
+  };
+
+  // -----------------------------------------------------------------------
+  // Save
+  // -----------------------------------------------------------------------
+  const handleSave = (attendance: AttendanceState) => {
+    if (!categoriaId || !user || !jugadores) return;
+
+    const records = jugadores.map((j) => ({
+      jugador_id: j.id,
+      categoria_id: categoriaId,
+      fecha: fechaISO,
+      presente: attendance[j.id] ?? false,
+      created_by: user.id,
+    }));
+
+    guardarAsistencia.mutate(
+      { categoriaId, fechaISO, records },
+      {
+        onSuccess: () => {
+          Alert.alert('Guardado', 'Asistencia registrada correctamente.');
+        },
+        onError: (error) => {
+          Alert.alert('Error', `No se pudo guardar la asistencia: ${error.message}`);
+        },
+      },
+    );
+  };
+
   // -- Loading state (first load) --
-  if (loading && categorias.length === 0) {
+  if (categoriasQuery.isPending) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primaryLight} />
@@ -286,13 +267,13 @@ function AttendanceContent() {
               onPress={() => handleCategoriaPress(item.id)}
               style={[
                 styles.categoryPill,
-                selectedCategoria === item.id ? styles.categoryPillActive : null,
+                categoriaId === item.id ? styles.categoryPillActive : null,
               ]}
             >
               <Text
                 style={[
                   styles.categoryText,
-                  selectedCategoria === item.id ? styles.categoryTextActive : null,
+                  categoriaId === item.id ? styles.categoryTextActive : null,
                 ]}
               >
                 {item.nombre}
@@ -341,39 +322,26 @@ function AttendanceContent() {
         />
       )}
 
-      {/* Count header */}
-      <View style={styles.countContainer}>
-        <Text style={styles.countText}>
-          {presentes}/{total} presentes
-        </Text>
-      </View>
-
-      {/* Player list */}
-      <FlatList
-        data={jugadores}
-        keyExtractor={(item) => item.id}
-        renderItem={renderJugador}
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom, paddingTop: 10 }}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          !loading ? <EmptyState title="No hay jugadores en esta categoría" icon="people-outline" /> : null
-        }
-      />
-
-      {/* Save button (fixed at bottom) */}
-      {jugadores.length > 0 && (
-        <View style={[styles.saveButtonContainer, { paddingBottom: insets.bottom + 16 }]}>
-          <Pressable
-            style={[styles.saveButton, saving && styles.saveButtonDisabled]}
-            onPress={handleSave}
-            disabled={saving}
-          >
-            {saving ? (
-              <ActivityIndicator color={yunke.white} />
-            ) : (
-              <Text style={styles.saveButtonText}>Guardar Asistencia</Text>
-            )}
-          </Pressable>
+      {categoriaId === null ? (
+        // No categories: same counter and empty state as before.
+        <AttendanceList
+          jugadores={[]}
+          initialAttendance={{}}
+          saving={false}
+          onSave={handleSave}
+        />
+      ) : attendanceReady && jugadores ? (
+        <AttendanceList
+          key={`${categoriaId}-${fechaISO}`}
+          jugadores={jugadores}
+          initialAttendance={asistenciasQuery.data ?? {}}
+          saving={guardarAsistencia.isPending}
+          onSave={handleSave}
+        />
+      ) : (
+        // Loading players/attendance: counter at zero, no empty state yet.
+        <View style={styles.countContainer}>
+          <Text style={styles.countText}>0/0 presentes</Text>
         </View>
       )}
     </View>
