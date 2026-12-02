@@ -8,7 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../src/supabase';
@@ -20,6 +20,17 @@ type GalleryImage = {
   caption: string | null;
   isNew?: boolean;
   localUri?: string;
+};
+
+// Fields store only the username; the full URL is derived on save.
+// On edit, legacy full-URL values are normalized back to a handle for the form.
+const socialHandleFromValue = (value: string | null, platform: 'instagram' | 'facebook') => {
+  if (!value) return '';
+  return value
+    .replace(new RegExp(`^https?:\\/\\/(www\\.)?${platform}\\.com\\/`), '')
+    .replace(/\/+$/, '')
+    .replace(/^@/, '')
+    .trim();
 };
 
 export default function CreateSponsorScreen() {
@@ -45,19 +56,6 @@ export default function CreateSponsorScreen() {
   const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { if (isEditing) fetchSponsor(id as string); }, [id]);
-
-  // Fields store only the username; the full URL is derived on save.
-  // On edit, legacy full-URL values are normalized back to a handle for the form.
-  const socialHandleFromValue = (value: string | null, platform: 'instagram' | 'facebook') => {
-    if (!value) return '';
-    return value
-      .replace(new RegExp(`^https?:\\/\\/(www\\.)?${platform}\\.com\\/`), '')
-      .replace(/\/+$/, '')
-      .replace(/^@/, '')
-      .trim();
-  };
-
   const buildSocialUrl = (handle: string, platform: 'instagram' | 'facebook') => {
     const clean = handle.replace(/^@/, '').trim();
     if (!clean) return null;
@@ -69,7 +67,7 @@ export default function CreateSponsorScreen() {
     return trimmed === '' ? null : trimmed;
   };
 
-  const fetchSponsor = async (sponsorId: string) => {
+  const fetchSponsor = useCallback(async (sponsorId: string) => {
     const { data } = await supabase.from('sponsors').select('*').eq('id', sponsorId).single();
     if (data) {
       setNombre(data.nombre);
@@ -88,7 +86,9 @@ export default function CreateSponsorScreen() {
 
     const { data: images } = await supabase.from('sponsor_images').select('id, url, caption').eq('sponsor_id', sponsorId).order('orden', { ascending: true });
     if (images) setGalleryImages(images);
-  };
+  }, []);
+
+  useEffect(() => { if (isEditing) fetchSponsor(id as string); }, [id, isEditing, fetchSponsor]);
 
   const pickImage = async (type: 'logo' | 'portada') => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();

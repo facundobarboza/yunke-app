@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../src/supabase';
@@ -43,11 +43,7 @@ export default function PlayerDetailScreen() {
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (id) fetchJugadorData(id as string);
-  }, [id]);
-
-  const fetchJugadorData = async (jugadorId: string) => {
+  const fetchJugadorData = useCallback(async (jugadorId: string) => {
     // Pedimos los datos del jugador y el nombre de su categoría
     const { data: jugadorData } = await supabase
       .from('jugadores')
@@ -65,7 +61,11 @@ export default function PlayerDetailScreen() {
     setJugador(jugadorData as JugadorDetalle);
     setFotos(fotosData || []);
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (id) fetchJugadorData(id as string);
+  }, [id, fetchJugadorData]);
 
   // Calcular edad a partir de fecha de nacimiento
   const calcularEdad = (fechaNacimiento: string | null) => {

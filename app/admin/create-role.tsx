@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -38,11 +38,7 @@ export default function CreateRoleScreen() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [id]);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     setLoading(true);
     try {
       // Cargar todos los permisos disponibles
@@ -80,7 +76,11 @@ export default function CreateRoleScreen() {
       Alert.alert('Error', error.message);
     }
     setLoading(false);
-  };
+  }, [id]);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
 
   const togglePermission = (permissionId: number) => {
     setSelectedIds((prev) => {

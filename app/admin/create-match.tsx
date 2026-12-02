@@ -9,7 +9,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../src/supabase';
@@ -36,15 +36,15 @@ export default function CreateMatchScreen() {
   const [mode, setMode] = useState<'date' | 'time'>('date');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { fetchCategorias(); fetchRivales(); if (isEditing) fetchMatchData(id as string); }, [id]);
+  const fetchRivales = useCallback(async () => { const { data } = await supabase.from('rivales').select('id, nombre, escudo_url').order('nombre'); if (data) setRivales(data); }, []);
+  const fetchCategorias = useCallback(async () => { const { data } = await supabase.from('categorias').select('*').eq('is_active', true).order('orden'); if (data && data.length > 0) { setCategorias(data); setSelectedCategoria(data[0].id); } }, []);
 
-  const fetchRivales = async () => { const { data } = await supabase.from('rivales').select('id, nombre, escudo_url').order('nombre'); if (data) setRivales(data); };
-  const fetchCategorias = async () => { const { data } = await supabase.from('categorias').select('*').eq('is_active', true).order('orden'); if (data && data.length > 0) { setCategorias(data); setSelectedCategoria(data[0].id); } };
-
-  const fetchMatchData = async (matchId: string) => {
+  const fetchMatchData = useCallback(async (matchId: string) => {
     const { data } = await supabase.from('partidos').select('*').eq('id', matchId).single();
     if (data) { setRival(data.rival); setCompeticion(data.competicion || ''); setUbicacion(data.ubicacion || ''); setEsLocal(data.es_local); setFecha(new Date(data.fecha)); setSelectedCategoria(data.categoria_id); setEscudoUri(data.escudo_url); }
-  };
+  }, []);
+
+  useEffect(() => { fetchCategorias(); fetchRivales(); if (isEditing) fetchMatchData(id as string); }, [id, isEditing, fetchCategorias, fetchRivales, fetchMatchData]);
 
   const onDateChange = (event: any, selectedDate?: Date) => {
     if (Platform.OS === 'android') { setShowPicker(false); if (event.type === 'dismissed') return; }

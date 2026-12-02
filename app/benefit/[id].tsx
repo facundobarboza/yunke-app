@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../src/supabase';
 
@@ -27,11 +27,7 @@ export default function BenefitDetailScreen() {
   const [beneficio, setBeneficio] = useState<Beneficio | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchBeneficio();
-  }, [id]);
-
-  const fetchBeneficio = async () => {
+  const fetchBeneficio = useCallback(async () => {
     const { data } = await supabase
       .from('beneficios')
       .select('id, tienda, descuento, detalle, icono, terminos, portada')
@@ -40,7 +36,11 @@ export default function BenefitDetailScreen() {
 
     if (data) setBeneficio(data);
     setLoading(false);
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchBeneficio();
+  }, [fetchBeneficio]);
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;

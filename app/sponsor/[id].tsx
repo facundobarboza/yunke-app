@@ -6,7 +6,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../src/supabase';
 
@@ -41,12 +41,7 @@ export default function SponsorDetailScreen() {
   const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchSponsor();
-    fetchGallery();
-  }, [id]);
-
-  const fetchSponsor = async () => {
+  const fetchSponsor = useCallback(async () => {
     const { data } = await supabase
       .from('sponsors')
       .select('*')
@@ -55,9 +50,9 @@ export default function SponsorDetailScreen() {
 
     if (data) setSponsor(data);
     setLoading(false);
-  };
+  }, [id]);
 
-  const fetchGallery = async () => {
+  const fetchGallery = useCallback(async () => {
     const { data } = await supabase
       .from('sponsor_images')
       .select('id, url, caption')
@@ -65,7 +60,12 @@ export default function SponsorDetailScreen() {
       .order('orden', { ascending: true });
 
     if (data) setGalleryImages(data);
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchSponsor();
+    fetchGallery();
+  }, [fetchSponsor, fetchGallery]);
 
   const openLink = (url: string) => {
     if (url) Linking.openURL(url);

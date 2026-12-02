@@ -37,13 +37,20 @@ export default function TeamScreen() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useFocusEffect(
-    useCallback(() => {
-      cargarCategorias();
-    }, [categoria])
-  );
+  const cargarJugadores = useCallback(async (categoriaId: number) => {
+    setLoading(true);
+    const { data } = await supabase
+      .from('jugadores')
+      .select('*')
+      .eq('categoria_id', categoriaId)
+      .eq('is_active', true)
+      .order('nombre', { ascending: true });
 
-  const cargarCategorias = async () => {
+    setJugadores(data || []);
+    setLoading(false);
+  }, []);
+
+  const cargarCategorias = useCallback(async () => {
     const { data } = await supabase
       .from('categorias')
       .select('*')
@@ -58,20 +65,13 @@ export default function TeamScreen() {
     } else {
       setLoading(false);
     }
-  };
+  }, [categoria, cargarJugadores]);
 
-  const cargarJugadores = async (categoriaId: number) => {
-    setLoading(true);
-    const { data } = await supabase
-      .from('jugadores')
-      .select('*')
-      .eq('categoria_id', categoriaId)
-      .eq('is_active', true)
-      .order('nombre', { ascending: true });
-
-    setJugadores(data || []);
-    setLoading(false);
-  };
+  useFocusEffect(
+    useCallback(() => {
+      cargarCategorias();
+    }, [cargarCategorias])
+  );
 
   const handleCategoriaPress = (id: number) => {
     setSelectedCategoria(id);

@@ -74,28 +74,7 @@ export default function HomeScreen() {
   const flatListRef = useRef<FlatList>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      cargarDatos();
-    }, [])
-  );
-
-  // Efecto para el carrusel automático de sponsors
-  useEffect(() => {
-    if (sponsors.length > 1) {
-      const interval = setInterval(() => {
-        setCurrentSlide((prev) => {
-          const next = prev + 1 === sponsors.length ? 0 : prev + 1;
-          flatListRef.current?.scrollToIndex({ index: next, animated: true });
-          return next;
-        });
-      }, 4000);
-
-      return () => clearInterval(interval);
-    }
-  }, [sponsors]);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     setLoading(true);
 
     // Cargar categorías por separado
@@ -149,7 +128,28 @@ export default function HomeScreen() {
     setProximosPartidos(partidosConCategoria);
     setSponsors(sponsorsData || []);
     setLoading(false);
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      cargarDatos();
+    }, [cargarDatos])
+  );
+
+  // Efecto para el carrusel automático de sponsors
+  useEffect(() => {
+    if (sponsors.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentSlide((prev) => {
+          const next = prev + 1 === sponsors.length ? 0 : prev + 1;
+          flatListRef.current?.scrollToIndex({ index: next, animated: true });
+          return next;
+        });
+      }, 4000);
+
+      return () => clearInterval(interval);
+    }
+  }, [sponsors]);
 
   const formatearFecha = (fechaISO: string) => {
     const opciones: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };

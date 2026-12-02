@@ -7,7 +7,7 @@ import { useTheme } from '@/src/hooks/useTheme';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../src/supabase';
 
@@ -27,11 +27,7 @@ export default function BenefitsScreen() {
   const [beneficios, setBeneficios] = useState<Beneficio[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    cargarBeneficios();
-  }, []);
-
-  const cargarBeneficios = async () => {
+  const cargarBeneficios = useCallback(async () => {
     const { data, error } = await supabase
       .from('beneficios')
       .select('id, tienda, descuento, detalle, icono, terminos')
@@ -42,7 +38,11 @@ export default function BenefitsScreen() {
       setBeneficios(data);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarBeneficios();
+  }, [cargarBeneficios]);
 
   return (
     <>

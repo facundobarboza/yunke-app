@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../src/supabase';
@@ -40,11 +40,7 @@ export default function CreatePermissionScreen() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
 
-  useEffect(() => {
-    if (isEditing) fetchPermission(id as string);
-  }, [id]);
-
-  const fetchPermission = async (permissionId: string) => {
+  const fetchPermission = useCallback(async (permissionId: string) => {
     try {
       const { data, error } = await supabase
         .from('permissions')
@@ -62,7 +58,11 @@ export default function CreatePermissionScreen() {
       Alert.alert('Error', error.message);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isEditing) fetchPermission(id as string);
+  }, [id, isEditing, fetchPermission]);
 
   const handleNameChange = (text: string) => {
     setName(text);

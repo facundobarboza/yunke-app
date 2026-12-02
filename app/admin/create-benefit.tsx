@@ -8,7 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../../src/supabase';
 import { AdminGuard } from '../../src/components/AdminGuard';
@@ -47,11 +47,7 @@ export default function CreateBenefitScreen() {
   const [portadaUri, setPortadaUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEditing) fetchBeneficio(id as string);
-  }, [id]);
-
-  const fetchBeneficio = async (beneficioId: string) => {
+  const fetchBeneficio = useCallback(async (beneficioId: string) => {
     const { data } = await supabase.from('beneficios').select('*').eq('id', beneficioId).single();
     if (data) {
       setTienda(data.tienda);
@@ -61,7 +57,11 @@ export default function CreateBenefitScreen() {
       setIcono(data.icono);
       setPortadaUri(data.portada ?? null);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isEditing) fetchBeneficio(id as string);
+  }, [id, isEditing, fetchBeneficio]);
 
   const pickPortada = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();

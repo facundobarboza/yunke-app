@@ -9,7 +9,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AdminGuard } from '../../src/components/AdminGuard';
 import { supabase } from '../../src/supabase';
@@ -38,17 +38,12 @@ export default function CreatePlayerScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchCategorias();
-    if (isEditing) fetchJugadorData(id as string);
-  }, [id]);
-
-  const fetchCategorias = async () => {
+  const fetchCategorias = useCallback(async () => {
     const { data } = await supabase.from('categorias').select('*').eq('is_active', true).order('orden');
     if (data && data.length > 0) { setCategorias(data); setSelectedCategoria(data[0].id); }
-  };
+  }, []);
 
-  const fetchJugadorData = async (jugadorId: string) => {
+  const fetchJugadorData = useCallback(async (jugadorId: string) => {
     const { data } = await supabase.from('jugadores').select('*').eq('id', jugadorId).single();
     if (data) {
       setNombre(data.nombre);
@@ -64,7 +59,12 @@ export default function CreatePlayerScreen() {
       setSelectedCategoria(data.categoria_id);
       setImageUri(data.foto_url);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchCategorias();
+    if (isEditing) fetchJugadorData(id as string);
+  }, [id, isEditing, fetchCategorias, fetchJugadorData]);
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
