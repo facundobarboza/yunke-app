@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBeneficio } from '../../src/hooks/useBeneficio';
 
 export default function BenefitDetailScreen() {
@@ -47,15 +47,15 @@ export default function BenefitDetailScreen() {
         {/* HERO CON PORTADA O GRADIENTE DORADO */}
         <View style={styles.heroSection}>
           {beneficio.portada ? (
-            <ImageBackground
-              source={{ uri: beneficio.portada }}
-              style={styles.heroGradient}
-              imageStyle={styles.heroImage}
-            >
+            <View style={styles.heroGradient}>
+              <Image
+                source={{ uri: beneficio.portada }}
+                style={[StyleSheet.absoluteFill, styles.heroImage]}
+              />
               <View style={styles.heroOverlay}>
                 {renderHeroContent()}
               </View>
-            </ImageBackground>
+            </View>
           ) : (
             <LinearGradient
               colors={yunke.gradientGold}

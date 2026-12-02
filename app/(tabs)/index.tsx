@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, FlatList, Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFeatureFlag } from '../../src/hooks/useFeatureFlag';
 import { supabase } from '../../src/supabase';
@@ -249,11 +249,8 @@ export default function HomeScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}>
       {/* HEADER CON FOTO DE FONDO + OVERLAY AZUL */}
-      <ImageBackground
-        source={HEADER_IMAGE}
-        style={[styles.header, { paddingTop: insets.top }]}
-        resizeMode="cover"
-      >
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <Image source={HEADER_IMAGE} style={styles.headerImage} resizeMode="cover" />
         <LinearGradient
           colors={['rgba(26,40,88,0.85)', 'rgba(32,48,112,0.78)']}
           start={{ x: 0, y: 0 }}
@@ -267,7 +264,7 @@ export default function HomeScreen() {
         />
         <Text style={styles.clubTitle}>YUNKE</Text>
         <Text style={styles.clubSubtitle}>FÚTBOL CLUB</Text>
-      </ImageBackground>
+      </View>
 
       {/* CARRUSEL DE SPONSORS */}
       {sponsors.length > 0 && (
@@ -413,13 +410,24 @@ const createStyles = (theme: ThemePalette) =>
     alignItems: 'center',
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
-    overflow: 'hidden', // aplica el radio al ImageBackground
+    overflow: 'hidden', // aplica el radio a la foto de fondo
     backgroundColor: yunke.primary, // fallback mientras carga la foto
     shadowColor: theme.dark,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
     elevation: 15,
+  },
+  headerImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // A local asset sets its intrinsic size as width/height; clear it so the insets above fill the header
+    // (same workaround ImageBackground applies).
+    width: undefined,
+    height: undefined,
   },
   headerLogo: {
     width: 80,
