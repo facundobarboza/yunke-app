@@ -181,14 +181,15 @@ export default function ResetPasswordScreen() {
     try {
       await createSessionFromParams(params);
       setValidToken(true);
-    } catch (error: any) {
+    } catch {
         // Fallback: check for existing session (user might already be logged in)
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
           setValidToken(true);
         } else {
-          const message = error?.message || 'El enlace de recuperación no es válido o ha expirado. Por favor solicitá uno nuevo.';
-          Alert.alert('Error', message);
+          // Supabase link errors are technical English messages (otp_expired,
+          // invalid flow state, ...); the user only needs to request a new link.
+          Alert.alert('Error', 'El enlace de recuperación no es válido o ha expirado. Por favor solicitá uno nuevo.');
         }
     } finally {
       setChecking(false);
