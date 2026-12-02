@@ -62,55 +62,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Keep this callback synchronous: awaiting Supabase calls inside it can
+  // deadlock with a TOKEN_REFRESHED event (see supabase auth-js docs).
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      setUser(session?.user ?? null);
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      // Keep the same object when the user did not change (e.g. TOKEN_REFRESHED)
+      // so the profile effect below does not refetch on every token refresh.
+      setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
 
-      if (session?.user) {
-        const userId = session.user.id;
-
-        // Fetch profile
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .single();
-
-        if (profileData) {
-          setProfile(profileData as Profile);
-        } else {
-          setProfile(null);
-        }
-
-        // Fetch roles & permissions via RPC
-        try {
-          const [roleRows, permRows] = await Promise.all([
-            getUserRoles(userId),
-            getUserPermissions(userId),
-          ]);
-
-          setRoles(roleRows.map((r) => r.role_name));
-          setPermissions(permRows.map((p) => p.permission_code));
-        } catch (err) {
-          console.error('AuthProvider: Error fetching roles/permissions', err);
-          setRoles([]);
-          setPermissions([]);
-        }
-      } else {
+      if (!nextUser) {
         setProfile(null);
         setRoles([]);
         setPermissions([]);
+        setLoading(false);
       }
-
-      setLoading(false);
     });
 
     return () => {
       subscription.unsubscribe();
     };
   }, []);
+
+  const userId = user?.id;
+
+  // Load profile, roles and permissions outside the auth callback.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    const loadUserData = async () => {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      if (cancelled) return;
+      setProfile(profileData ? (profileData as Profile) : null);
+
+      // Fetch roles & permissions via RPC
+      try {
+        const [roleRows, permRows] = await Promise.all([
+          getUserRoles(userId),
+          getUserPermissions(userId),
+        ]);
+        if (cancelled) return;
+        setRoles(roleRows.map((r) => r.role_name));
+        setPermissions(permRows.map((p) => p.permission_code));
+      } catch (err) {
+        if (cancelled) return;
+        console.error('AuthProvider: Error fetching roles/permissions', err);
+        setRoles([]);
+        setPermissions([]);
+      }
+
+      setLoading(false);
+    };
+
+    loadUserData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   // Memoized context value — prevents unnecessary re-renders
   const value = useMemo<AuthContextType>(
