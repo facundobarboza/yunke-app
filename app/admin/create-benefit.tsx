@@ -29,7 +29,7 @@ const ICONOS = [
   'gift-outline',
   'heart-outline',
   'home-outline',
-  'music-note-outline',
+  'musical-note-outline',
   'paw-outline',
   'restaurant-outline',
   'school-outline',
