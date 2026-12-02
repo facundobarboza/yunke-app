@@ -3,9 +3,7 @@ import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Dimensions, FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-
-const { width } = Dimensions.get('window');
+import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 type GalleryImage = {
   id: string;

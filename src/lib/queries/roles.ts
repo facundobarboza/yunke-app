@@ -6,7 +6,7 @@
 // =============================================================================
 
 import { supabase } from '../../supabase';
-import type { Role, Permission, UserRole, UserWithRoles } from '../../types/rbac';
+import type { Role, Permission, UserWithRoles } from '../../types/rbac';
 
 // ---------------------------------------------------------------------------
 // RPC-based helpers (call SECURITY DEFINER functions)

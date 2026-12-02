@@ -5,7 +5,6 @@
 // Otherwise renders the optional fallback or redirects to the profile screen.
 // =============================================================================
 
-import { yunke } from '@/constants/Colors';
 import type { ThemePalette } from '@/constants/Colors';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
@@ -31,7 +30,7 @@ export function RequirePermission({
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const { permissions, loading, isAuthenticated } = useAuth();
+  const { permissions, loading } = useAuth();
   const hasPermission = permissions.includes(permission);
 
   useEffect(() => {

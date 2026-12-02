@@ -24,7 +24,6 @@ import { EmptyState } from '../components/EmptyState';
 import { FadeInUp } from '../components/FadeInUp';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useAuth } from '../src/hooks/useAuth';
-import { usePermission } from '../src/hooks/usePermission';
 import { RequirePermission } from '../src/components/RequirePermission';
 import { supabase } from '../src/supabase';
 
@@ -393,8 +392,6 @@ function AttendanceContent() {
 // Exported screen (wrapped with permission guard)
 // ---------------------------------------------------------------------------
 export default function AttendanceScreen() {
-  const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
   return (
     <RequirePermission permission="tomar_asistencia">
       <AttendanceContent />

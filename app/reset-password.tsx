@@ -128,12 +128,6 @@ const createSessionFromParams = async (params: Record<string, string>) => {
   return data.session;
 };
 
-const createSessionFromUrl = async (url: string) => {
-  const effectiveUrl = unwrapExpoDevClientUrl(url);
-  const params = parseUrlParams(effectiveUrl);
-  return createSessionFromParams(params);
-};
-
 /**
  * Normalize expo-router search params (string | string[]) into plain strings.
  */
