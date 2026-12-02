@@ -52,7 +52,7 @@ export default function TabLayout() {
         options={{
           title: 'Inicio',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={26} color={color} />
+            <Ionicons name="home" size={26} color={color as string} />
           ),
         }}
       />
@@ -67,7 +67,7 @@ export default function TabLayout() {
         options={{
           title: 'Calendario',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar" size={26} color={color} />
+            <Ionicons name="calendar" size={26} color={color as string} />
           ),
         }}
       />
@@ -76,7 +76,7 @@ export default function TabLayout() {
         options={{
           title: 'Perfil',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle" size={26} color={color} />
+            <Ionicons name="person-circle" size={26} color={color as string} />
           ),
         }}
       />

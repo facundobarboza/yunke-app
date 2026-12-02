@@ -1,6 +1,4 @@
 import { useColorScheme as useColorSchemeCore } from 'react-native';
 
-export const useColorScheme = () => {
-  const coreScheme = useColorSchemeCore();
-  return coreScheme === 'unspecified' ? 'light' : coreScheme;
-};
+// React Native returns null when the system scheme is unknown.
+export const useColorScheme = () => useColorSchemeCore() ?? 'light';

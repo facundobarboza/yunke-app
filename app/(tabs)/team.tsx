@@ -167,7 +167,7 @@ export default function TeamScreen() {
         ListEmptyComponent={
           !loading ? (
             <EmptyState title="No hay jugadores en esta categoría" />
-          ) : null
+          ) : undefined
         }
       />
     </View>
