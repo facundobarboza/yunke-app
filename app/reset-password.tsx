@@ -209,6 +209,10 @@ export default function ResetPasswordScreen() {
     // null and the url event can fire before this screen mounts.
     const routeParams = extractParamsFromSearchParams(searchParams);
     if (isRecoveryParams(routeParams)) {
+      // Documented exception: this effect syncs with external systems (deep
+      // link + Supabase session exchange); handleParams only sets state after
+      // awaiting the exchange, and the exchange is one-shot, not cacheable data.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       handleParams(routeParams);
     } else {
       // PRIORITY 2: check initial URL (deep link on cold start)
@@ -250,7 +254,7 @@ export default function ResetPasswordScreen() {
 
     // 3. Also listen for auth state changes (PASSWORD_RECOVERY event)
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if (!handledRef.current && event === 'PASSWORD_RECOVERY' && session) {
           handledRef.current = true;
           setValidToken(true);

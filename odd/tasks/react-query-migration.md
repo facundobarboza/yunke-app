@@ -17,7 +17,7 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, iOS simulator
 - T1 [S2,S3,S7] Read-only screens — route: delegated (context backstop) — status: done (commit: see L3)
 - T2 [S2,S4,S7] Admin forms — route: delegated, 3 parallel writers with disjoint surfaces (A benefit+sponsor, B player+match, C permission+role) — status: done (see L5)
 - T3 [S2,S5,S7] Attendance — route: delegated (context backstop) — status: done (see L7)
-- T4 [S6] reset-password decision — route: inline — status: pending
+- T4 [S6] reset-password decision — route: inline — status: done (documented exception, see L8)
 
 ## Log
 
@@ -28,3 +28,4 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, iOS simulator
 - L5 (2026-12-02): T2 done in 3 commits (benefit+sponsor, player+match, permission+role). Lint 8 -> 2 (attendance, reset-password). Simulator: all six forms load; saving an unchanged benefit succeeded. Roles list and create-role permissions list are empty for the admin user both before and after the change (pre-existing RLS/data issue, not a regression; verified with git stash differential). Pre-existing warning: icon "music-note-outline" stored for a benefit is not a valid Ionicons name.
 - L6 (2026-12-02, user): "si" to start T3. Also fixed separately: RBAC tables had RLS with 0 policies; migration 023 (b9465f7) restores the 009 policies.
 - L7 (2026-12-02): T3 done. Queries in src/lib/queries/asistencias.ts, hooks in src/hooks/useAsistencia.ts; AttendanceList child keyed by categoria-fecha initializes the editable map from props. Lint 2 -> 1 (reset-password). Simulator: initial load, category change, date change and toggling load correctly; save NOT exercised (it would create records on dates without attendance). Found pre-existing bug, same as before the change: the first tap on an unmarked player does nothing because the map has undefined (not null) for unmarked players.
+- L8 (2026-12-02): T4 done. reset-password stays a documented exception: its effect syncs with external systems (deep link + one-shot Supabase session exchange) and only sets state after awaiting; one eslint-disable-next-line with the reason. Its onAuthStateChange callback made synchronous (no awaits inside). Lint 1 -> 0. Also fixed attendance toggle first-tap bug (aad3e0c). Pending outside this feature: attendance save not exercised in the simulator; benefit icon "music-note-outline" invalid; fix_enable_rls_all_tables.sql still enables RLS on tables without policies. Feature closed.
