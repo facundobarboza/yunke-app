@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Animated, StyleProp, ViewStyle } from 'react-native';
 
 interface FadeInUpProps {
@@ -30,8 +30,8 @@ export function FadeInUp({
   translateFrom = 20,
   style,
 }: FadeInUpProps) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(translateFrom)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateY] = useState(() => new Animated.Value(translateFrom));
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -50,7 +50,7 @@ export function FadeInUp({
     }, delay);
 
     return () => clearTimeout(timeout);
-  }, [delay, duration]);
+  }, [delay, duration, opacity, translateY]);
 
   return (
     <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>

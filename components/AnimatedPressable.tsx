@@ -1,4 +1,4 @@
-import { ReactNode, useRef } from 'react';
+import { ReactNode, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -32,7 +32,7 @@ export function AnimatedPressable({
   children,
   ...props
 }: AnimatedPressableProps) {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const [scaleAnim] = useState(() => new Animated.Value(1));
 
   const onPressIn = () => {
     Animated.spring(scaleAnim, {
