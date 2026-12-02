@@ -76,59 +76,17 @@ function AttendanceContent() {
   const [selectedCategoria, setSelectedCategoria] = useState<number | null>(null);
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [attendance, setAttendance] = useState<AttendanceState>({});
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [initialDate] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(initialDate);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // -----------------------------------------------------------------------
-  // Load on mount
-  // -----------------------------------------------------------------------
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  const loadInitialData = async () => {
-    setLoading(true);
-    const { data: cats } = await supabase
-      .from('categorias')
-      .select('*')
-      .order('orden', { ascending: true });
-
-    if (cats && cats.length > 0) {
-      setCategorias(cats);
-      const firstId = cats[0].id;
-      setSelectedCategoria(firstId);
-      await loadJugadores(firstId);
-    } else {
-      setLoading(false);
-    }
-  };
-
-  // -----------------------------------------------------------------------
   // Data loading
   // -----------------------------------------------------------------------
-  const loadJugadores = async (categoriaId: number) => {
-    setLoading(true);
-    const { data: jugs } = await supabase
-      .from('jugadores')
-      .select('*')
-      .eq('categoria_id', categoriaId)
-      .eq('is_active', true)
-      .order('nombre', { ascending: true });
-
-    setJugadores(jugs || []);
-
-    if (jugs && jugs.length > 0) {
-      await loadAsistencias(jugs.map((j) => j.id));
-    } else {
-      setAttendance({});
-      setLoading(false);
-    }
-  };
-
-  const loadAsistencias = async (jugadorIds: string[]) => {
-    const dateStr = formatISODate(selectedDate);
+  const loadAsistencias = useCallback(async (jugadorIds: string[], date: Date) => {
+    const dateStr = formatISODate(date);
     const { data: asistencias } = await supabase
       .from('asistencias')
       .select('jugador_id, presente')
@@ -143,37 +101,71 @@ function AttendanceContent() {
     }
     setAttendance(state);
     setLoading(false);
-  };
+  }, []);
 
-  const reloadAsistencias = useCallback(async () => {
-    if (jugadores.length === 0) return;
+  const loadJugadores = useCallback(async (categoriaId: number, date: Date) => {
     setLoading(true);
-    await loadAsistencias(jugadores.map((j) => j.id));
-  }, [jugadores, selectedDate]);
+    const { data: jugs } = await supabase
+      .from('jugadores')
+      .select('*')
+      .eq('categoria_id', categoriaId)
+      .eq('is_active', true)
+      .order('nombre', { ascending: true });
+
+    setJugadores(jugs || []);
+
+    if (jugs && jugs.length > 0) {
+      await loadAsistencias(jugs.map((j) => j.id), date);
+    } else {
+      setAttendance({});
+      setLoading(false);
+    }
+  }, [loadAsistencias]);
+
+  const loadInitialData = useCallback(async (date: Date) => {
+    const { data: cats } = await supabase
+      .from('categorias')
+      .select('*')
+      .order('orden', { ascending: true });
+
+    if (cats && cats.length > 0) {
+      setCategorias(cats);
+      const firstId = cats[0].id;
+      setSelectedCategoria(firstId);
+      await loadJugadores(firstId, date);
+    } else {
+      setLoading(false);
+    }
+  }, [loadJugadores]);
+
+  // -----------------------------------------------------------------------
+  // Load on mount (loading starts as true)
+  // -----------------------------------------------------------------------
+  useEffect(() => {
+    loadInitialData(initialDate);
+  }, [loadInitialData, initialDate]);
 
   // -----------------------------------------------------------------------
   // Handlers
   // -----------------------------------------------------------------------
   const handleCategoriaPress = async (id: number) => {
     setSelectedCategoria(id);
-    await loadJugadores(id);
+    await loadJugadores(id, selectedDate);
   };
 
   const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') {
       setShowDatePicker(false);
     }
-    if (event.type === 'set' && date) {
+    if (event.type === 'set' && date && date.getTime() !== selectedDate.getTime()) {
       setSelectedDate(date);
+      // Reload attendance for the new date in the same event, not in an effect
+      if (jugadores.length > 0) {
+        setLoading(true);
+        loadAsistencias(jugadores.map((j) => j.id), date);
+      }
     }
   };
-
-  // Reload asistencias when date actually changes (effect, not on every render)
-  useEffect(() => {
-    if (!loading) {
-      reloadAsistencias();
-    }
-  }, [selectedDate]);
 
   const toggleAttendance = (jugadorId: string) => {
     setAttendance((prev) => {

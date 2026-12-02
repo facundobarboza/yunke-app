@@ -67,10 +67,13 @@ export default function PlayerDetailScreen() {
     if (id) fetchJugadorData(id as string);
   }, [id, fetchJugadorData]);
 
+  // Current time captured once on mount so render stays pure
+  const [now] = useState(() => Date.now());
+
   // Calcular edad a partir de fecha de nacimiento
   const calcularEdad = (fechaNacimiento: string | null) => {
     if (!fechaNacimiento) return 'N/A';
-    const diff = Date.now() - new Date(fechaNacimiento).getTime();
+    const diff = now - new Date(fechaNacimiento).getTime();
     const edad = new Date(diff).getUTCFullYear() - 1970;
     return edad.toString();
   };
