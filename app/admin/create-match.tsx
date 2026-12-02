@@ -4,47 +4,64 @@ import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { decode } from 'base64-arraybuffer';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
 import { AdminGuard } from '../../src/components/AdminGuard';
+import { useCategoriasActivas } from '../../src/hooks/useCategorias';
+import { usePartidoForm, useRivales, useSavePartido } from '../../src/hooks/usePartidoForm';
+import type { Categoria } from '../../src/lib/queries/categorias';
+import { EscudoUploadError, type PartidoForm } from '../../src/lib/queries/partidos';
 
 export default function CreateMatchScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const { id } = useLocalSearchParams();
+  const partidoId = id ? (id as string) : undefined;
+  const { data: partido, isLoading: partidoLoading } = usePartidoForm(partidoId);
+  const { data: categorias, isPending: categoriasPending } = useCategoriasActivas();
+
+  return (
+    <AdminGuard permission="gestionar_partidos">
+      <Stack.Screen options={{ headerShown: false }} />
+      {partidoLoading || categoriasPending ? (
+        <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>
+      ) : (
+        <CreateMatchForm partidoId={partidoId} initial={partido ?? null} categorias={categorias ?? []} />
+      )}
+    </AdminGuard>
+  );
+}
+
+type CreateMatchFormProps = {
+  partidoId: string | undefined;
+  initial: PartidoForm | null;
+  categorias: Categoria[];
+};
+
+function CreateMatchForm({ partidoId, initial, categorias }: CreateMatchFormProps) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { id } = useLocalSearchParams();
-  const isEditing = !!id;
+  const isEditing = !!partidoId;
 
-  const [categorias, setCategorias] = useState<any[]>([]);
-  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(null);
-  const [rival, setRival] = useState('');
-  const [competicion, setCompeticion] = useState('');
-  const [ubicacion, setUbicacion] = useState('');
-  const [esLocal, setEsLocal] = useState(true);
-  const [escudoUri, setEscudoUri] = useState<string | null>(null);
-  const [rivales, setRivales] = useState<any[]>([]);
-  const [fecha, setFecha] = useState(new Date());
+  const { data: rivales = [] } = useRivales();
+  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(
+    initial ? initial.categoria_id : (categorias[0]?.id ?? null),
+  );
+  const [rival, setRival] = useState(initial?.rival ?? '');
+  const [competicion, setCompeticion] = useState(initial?.competicion || '');
+  const [ubicacion, setUbicacion] = useState(initial?.ubicacion || '');
+  const [esLocal, setEsLocal] = useState(initial ? initial.es_local : true);
+  const [escudoUri, setEscudoUri] = useState<string | null>(initial?.escudo_url ?? null);
+  const [fecha, setFecha] = useState(() => (initial ? new Date(initial.fecha) : new Date()));
   const [showPicker, setShowPicker] = useState(false);
   const [mode, setMode] = useState<'date' | 'time'>('date');
-  const [saving, setSaving] = useState(false);
-
-  const fetchRivales = useCallback(async () => { const { data } = await supabase.from('rivales').select('id, nombre, escudo_url').order('nombre'); if (data) setRivales(data); }, []);
-  const fetchCategorias = useCallback(async () => { const { data } = await supabase.from('categorias').select('*').eq('is_active', true).order('orden'); if (data && data.length > 0) { setCategorias(data); setSelectedCategoria(data[0].id); } }, []);
-
-  const fetchMatchData = useCallback(async (matchId: string) => {
-    const { data } = await supabase.from('partidos').select('*').eq('id', matchId).single();
-    if (data) { setRival(data.rival); setCompeticion(data.competicion || ''); setUbicacion(data.ubicacion || ''); setEsLocal(data.es_local); setFecha(new Date(data.fecha)); setSelectedCategoria(data.categoria_id); setEscudoUri(data.escudo_url); }
-  }, []);
-
-  useEffect(() => { fetchCategorias(); fetchRivales(); if (isEditing) fetchMatchData(id as string); }, [id, isEditing, fetchCategorias, fetchRivales, fetchMatchData]);
+  const { mutate: guardarPartido, isPending: saving } = useSavePartido();
 
   const onDateChange = (_event: unknown, selectedDate: Date) => {
     if (Platform.OS === 'android') setShowPicker(false);
@@ -54,36 +71,21 @@ export default function CreateMatchScreen() {
 
   const showDatepicker = () => { if (Platform.OS === 'ios') { setShowPicker(true); } else { setMode('date'); setShowPicker(true); } };
 
-  const handleGuardar = async () => {
+  const handleGuardar = () => {
     if (!rival || !selectedCategoria) { Alert.alert('Error', 'El rival y la categoría son obligatorios.'); return; }
-    setSaving(true);
-    const fechaParaGuardar = fecha;
-
-    let finalEscudoUrl = escudoUri;
-    if (escudoUri && !escudoUri.startsWith('http')) {
-      try {
-        const fileName = `${Date.now()}.jpg`;
-        const base64 = await FileSystem.readAsStringAsync(escudoUri, { encoding: FileSystem.EncodingType.Base64 });
-        const arrayBuffer = decode(base64);
-        const { error: uploadError } = await supabase.storage.from('escudos').upload(fileName, arrayBuffer, { contentType: 'image/jpeg' });
-        if (uploadError) throw uploadError;
-        const { data } = supabase.storage.from('escudos').getPublicUrl(fileName);
-        finalEscudoUrl = data.publicUrl;
-        const rivalExistente = rivales.find(r => r.nombre.toLowerCase() === rival.toLowerCase());
-        if (!rivalExistente) await supabase.from('rivales').insert({ nombre: rival, escudo_url: finalEscudoUrl });
-      } catch (uploadError: any) { Alert.alert('Error al subir escudo', uploadError.message); setSaving(false); return; }
-    }
-
-    try {
-      if (isEditing) {
-        const { error } = await supabase.from('partidos').update({ categoria_id: selectedCategoria, rival, competicion: competicion || null, ubicacion: ubicacion || null, es_local: esLocal, fecha: fechaParaGuardar.toISOString(), escudo_url: finalEscudoUrl }).eq('id', id);
-        if (error) throw error; Alert.alert('Éxito', 'Partido actualizado.');
-      } else {
-        const { error } = await supabase.from('partidos').insert({ categoria_id: selectedCategoria, rival, competicion: competicion || null, ubicacion: ubicacion || null, es_local: esLocal, fecha: fechaParaGuardar.toISOString(), jugado: false, is_active: true, escudo_url: finalEscudoUrl });
-        if (error) throw error; Alert.alert('Éxito', 'Partido creado.');
-      }
-      router.back();
-    } catch (error: any) { Alert.alert('Error', error.message); } finally { setSaving(false); }
+    guardarPartido(
+      { id: partidoId, categoriaId: selectedCategoria, rival, competicion, ubicacion, esLocal, fecha, escudoUri, rivales },
+      {
+        onSuccess: () => {
+          Alert.alert('Éxito', isEditing ? 'Partido actualizado.' : 'Partido creado.');
+          router.back();
+        },
+        onError: (error) => {
+          if (error instanceof EscudoUploadError) Alert.alert('Error al subir escudo', error.message);
+          else Alert.alert('Error', error.message);
+        },
+      },
+    );
   };
 
   const handleRivalChange = (text: string) => {
@@ -100,93 +102,91 @@ export default function CreateMatchScreen() {
   };
 
   return (
-    <AdminGuard permission="gestionar_partidos">
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
-        <LinearGradient colors={yunke.gradientHeader} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={24} color={yunke.white} />
-            <Text style={styles.backText}>Volver</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>{isEditing ? 'Editar Partido' : 'Nuevo Partido'}</Text>
-        </LinearGradient>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
+      <LinearGradient colors={yunke.gradientHeader} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+        <Pressable style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color={yunke.white} />
+          <Text style={styles.backText}>Volver</Text>
+        </Pressable>
+        <Text style={styles.headerTitle}>{isEditing ? 'Editar Partido' : 'Nuevo Partido'}</Text>
+      </LinearGradient>
 
-        <Text style={styles.sectionTitle}>LOCALÍA</Text>
-        <View style={styles.localiaContainer}>
-          <Pressable style={[styles.localiaBtn, esLocal && styles.localiaActive]} onPress={() => setEsLocal(true)}>
-            <Ionicons name="home-outline" size={16} color={esLocal ? yunke.white : colors.textSecondary} />
-            <Text style={[styles.localiaText, esLocal && styles.localiaTextActive]}>Local</Text>
-          </Pressable>
-          <Pressable style={[styles.localiaBtn, !esLocal && styles.localiaActive]} onPress={() => setEsLocal(false)}>
-            <Ionicons name="airplane-outline" size={16} color={!esLocal ? yunke.white : colors.textSecondary} />
-            <Text style={[styles.localiaText, !esLocal && styles.localiaTextActive]}>Visitante</Text>
-          </Pressable>
+      <Text style={styles.sectionTitle}>LOCALÍA</Text>
+      <View style={styles.localiaContainer}>
+        <Pressable style={[styles.localiaBtn, esLocal && styles.localiaActive]} onPress={() => setEsLocal(true)}>
+          <Ionicons name="home-outline" size={16} color={esLocal ? yunke.white : colors.textSecondary} />
+          <Text style={[styles.localiaText, esLocal && styles.localiaTextActive]}>Local</Text>
+        </Pressable>
+        <Pressable style={[styles.localiaBtn, !esLocal && styles.localiaActive]} onPress={() => setEsLocal(false)}>
+          <Ionicons name="airplane-outline" size={16} color={!esLocal ? yunke.white : colors.textSecondary} />
+          <Text style={[styles.localiaText, !esLocal && styles.localiaTextActive]}>Visitante</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.sectionTitle}>DATOS DEL PARTIDO</Text>
+      <View style={styles.inputGroup}>
+        <View style={styles.inputRow}><Ionicons name="people-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Rival" placeholderTextColor={colors.textSecondary} value={rival} onChangeText={handleRivalChange} /></View>
+        <View style={styles.inputDivider} />
+        <View style={styles.inputRow}><Ionicons name="trophy-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Competición" placeholderTextColor={colors.textSecondary} value={competicion} onChangeText={setCompeticion} /></View>
+        <View style={styles.inputDivider} />
+        <View style={styles.inputRow}><Ionicons name="location-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Ubicación" placeholderTextColor={colors.textSecondary} value={ubicacion} onChangeText={setUbicacion} /></View>
+      </View>
+
+      <Text style={styles.sectionTitle}>ESCUDO DEL RIVAL</Text>
+      {rivales.length > 0 && (
+        <View style={styles.rivalesGallery}>
+          <FlatList data={rivales} horizontal keyExtractor={(item) => item.id} showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingVertical: 10, gap: 12 }}
+            renderItem={({ item }) => (
+              <Pressable style={[styles.rivalCard, rival.toLowerCase() === item.nombre.toLowerCase() && styles.rivalCardActive]} onPress={() => { setRival(item.nombre); setEscudoUri(item.escudo_url); }}>
+                {item.escudo_url ? <Image source={{ uri: item.escudo_url }} style={styles.rivalEscudo} /> : <View style={[styles.rivalEscudo, styles.placeholder]}><Ionicons name="shield-outline" size={18} color={colors.textTertiary} /></View>}
+                <Text style={styles.rivalName} numberOfLines={1}>{item.nombre}</Text>
+              </Pressable>
+            )} />
         </View>
-
-        <Text style={styles.sectionTitle}>DATOS DEL PARTIDO</Text>
-        <View style={styles.inputGroup}>
-          <View style={styles.inputRow}><Ionicons name="people-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Rival" placeholderTextColor={colors.textSecondary} value={rival} onChangeText={handleRivalChange} /></View>
-          <View style={styles.inputDivider} />
-          <View style={styles.inputRow}><Ionicons name="trophy-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Competición" placeholderTextColor={colors.textSecondary} value={competicion} onChangeText={setCompeticion} /></View>
-          <View style={styles.inputDivider} />
-          <View style={styles.inputRow}><Ionicons name="location-outline" size={18} color={colors.textSecondary} /><TextInput style={styles.input} placeholder="Ubicación" placeholderTextColor={colors.textSecondary} value={ubicacion} onChangeText={setUbicacion} /></View>
-        </View>
-
-        <Text style={styles.sectionTitle}>ESCUDO DEL RIVAL</Text>
-        {rivales.length > 0 && (
-          <View style={styles.rivalesGallery}>
-            <FlatList data={rivales} horizontal keyExtractor={(item) => item.id} showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingVertical: 10, gap: 12 }}
-              renderItem={({ item }) => (
-                <Pressable style={[styles.rivalCard, rival.toLowerCase() === item.nombre.toLowerCase() && styles.rivalCardActive]} onPress={() => { setRival(item.nombre); setEscudoUri(item.escudo_url); }}>
-                  {item.escudo_url ? <Image source={{ uri: item.escudo_url }} style={styles.rivalEscudo} /> : <View style={[styles.rivalEscudo, styles.placeholder]}><Ionicons name="shield-outline" size={18} color={colors.textTertiary} /></View>}
-                  <Text style={styles.rivalName} numberOfLines={1}>{item.nombre}</Text>
-                </Pressable>
-              )} />
-          </View>
+      )}
+      <Pressable style={styles.escudoContainer} onPress={pickEscudo}>
+        {escudoUri ? <Image source={{ uri: escudoUri }} style={styles.escudoImage} /> : (
+          <View style={[styles.escudoImage, styles.placeholder]}><Ionicons name="shield-outline" size={28} color={colors.textSecondary} /><Text style={styles.photoText}>Subir Escudo</Text></View>
         )}
-        <Pressable style={styles.escudoContainer} onPress={pickEscudo}>
-          {escudoUri ? <Image source={{ uri: escudoUri }} style={styles.escudoImage} /> : (
-            <View style={[styles.escudoImage, styles.placeholder]}><Ionicons name="shield-outline" size={28} color={colors.textSecondary} /><Text style={styles.photoText}>Subir Escudo</Text></View>
-          )}
-        </Pressable>
+      </Pressable>
 
-        <Text style={styles.sectionTitle}>CATEGORÍA</Text>
-        <View style={styles.categoriesContainer}>
-          {categorias.map((cat) => (
-            <Pressable key={cat.id} style={[styles.categoryPill, selectedCategoria === cat.id && styles.categoryPillActive]} onPress={() => setSelectedCategoria(cat.id)}>
-              <Text style={[styles.categoryText, selectedCategoria === cat.id && styles.categoryTextActive]}>{cat.nombre}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.sectionTitle}>FECHA Y HORA</Text>
-        <View style={styles.dateButtonsContainer}>
-          <Pressable style={styles.dateBtn} onPress={showDatepicker}>
-            <Ionicons name="calendar-outline" size={18} color={colors.primaryLight} />
-            <Text style={styles.dateText}>{fecha.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+      <Text style={styles.sectionTitle}>CATEGORÍA</Text>
+      <View style={styles.categoriesContainer}>
+        {categorias.map((cat) => (
+          <Pressable key={cat.id} style={[styles.categoryPill, selectedCategoria === cat.id && styles.categoryPillActive]} onPress={() => setSelectedCategoria(cat.id)}>
+            <Text style={[styles.categoryText, selectedCategoria === cat.id && styles.categoryTextActive]}>{cat.nombre}</Text>
           </Pressable>
-          <Pressable style={styles.dateBtn} onPress={showDatepicker}>
-            <Ionicons name="time-outline" size={18} color={colors.primaryLight} />
-            <Text style={styles.dateText}>{fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</Text>
-          </Pressable>
-        </View>
+        ))}
+      </View>
 
-        {showPicker && <DateTimePicker value={fecha} mode={Platform.OS === 'ios' ? 'datetime' : mode} display={Platform.OS === 'ios' ? 'spinner' : 'default'} onValueChange={onDateChange} onDismiss={() => setShowPicker(false)} locale="es-ES" />}
-
-        <Pressable style={styles.saveButton} onPress={handleGuardar} disabled={saving}>
-          {saving ? <ActivityIndicator color={yunke.white} /> : (
-            <><Ionicons name="checkmark-circle-outline" size={18} color={yunke.white} /><Text style={styles.saveButtonText}>{isEditing ? 'Guardar Cambios' : 'Crear Partido'}</Text></>
-          )}
+      <Text style={styles.sectionTitle}>FECHA Y HORA</Text>
+      <View style={styles.dateButtonsContainer}>
+        <Pressable style={styles.dateBtn} onPress={showDatepicker}>
+          <Ionicons name="calendar-outline" size={18} color={colors.primaryLight} />
+          <Text style={styles.dateText}>{fecha.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</Text>
         </Pressable>
-      </ScrollView>
-    </AdminGuard>
+        <Pressable style={styles.dateBtn} onPress={showDatepicker}>
+          <Ionicons name="time-outline" size={18} color={colors.primaryLight} />
+          <Text style={styles.dateText}>{fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</Text>
+        </Pressable>
+      </View>
+
+      {showPicker && <DateTimePicker value={fecha} mode={Platform.OS === 'ios' ? 'datetime' : mode} display={Platform.OS === 'ios' ? 'spinner' : 'default'} onValueChange={onDateChange} onDismiss={() => setShowPicker(false)} locale="es-ES" />}
+
+      <Pressable style={styles.saveButton} onPress={handleGuardar} disabled={saving}>
+        {saving ? <ActivityIndicator color={yunke.white} /> : (
+          <><Ionicons name="checkmark-circle-outline" size={18} color={yunke.white} /><Text style={styles.saveButtonText}>{isEditing ? 'Guardar Cambios' : 'Crear Partido'}</Text></>
+        )}
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const createStyles = (theme: ThemePalette) =>
   StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.surface },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.surface },
   header: { paddingTop: 60, paddingBottom: 24, paddingHorizontal: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   backButton: { flexDirection: 'row', alignItems: 'center', paddingBottom: 16, gap: 4 },
   backText: { fontSize: 16, fontFamily: 'Montserrat_500Medium', color: yunke.white },
