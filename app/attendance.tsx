@@ -72,7 +72,8 @@ function AttendanceList({ jugadores, initialAttendance, saving, onSave }: Attend
       const current = prev[jugadorId];
       // Cycle: sin marcar → presente → ausente → sin marcar
       let next: boolean | null;
-      if (current === null) next = true;
+      // Unmarked players are missing from the map (undefined) or explicitly null
+      if (current == null) next = true;
       else if (current === true) next = false;
       else next = null;
       return { ...prev, [jugadorId]: next };
