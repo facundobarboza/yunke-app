@@ -46,9 +46,9 @@ export default function CreateMatchScreen() {
 
   useEffect(() => { fetchCategorias(); fetchRivales(); if (isEditing) fetchMatchData(id as string); }, [id, isEditing, fetchCategorias, fetchRivales, fetchMatchData]);
 
-  const onDateChange = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === 'android') { setShowPicker(false); if (event.type === 'dismissed') return; }
-    const currentDate = selectedDate || fecha; setFecha(currentDate);
+  const onDateChange = (_event: unknown, selectedDate: Date) => {
+    if (Platform.OS === 'android') setShowPicker(false);
+    setFecha(selectedDate);
     if (Platform.OS === 'android' && mode === 'date') { setTimeout(() => { setMode('time'); setShowPicker(true); }, 100); }
   };
 
@@ -172,7 +172,7 @@ export default function CreateMatchScreen() {
           </Pressable>
         </View>
 
-        {showPicker && <DateTimePicker value={fecha} mode={Platform.OS === 'ios' ? 'datetime' : mode} display={Platform.OS === 'ios' ? 'spinner' : 'default'} onChange={onDateChange} locale="es-ES" />}
+        {showPicker && <DateTimePicker value={fecha} mode={Platform.OS === 'ios' ? 'datetime' : mode} display={Platform.OS === 'ios' ? 'spinner' : 'default'} onValueChange={onDateChange} onDismiss={() => setShowPicker(false)} locale="es-ES" />}
 
         <Pressable style={styles.saveButton} onPress={handleGuardar} disabled={saving}>
           {saving ? <ActivityIndicator color={yunke.white} /> : (

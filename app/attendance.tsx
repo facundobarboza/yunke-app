@@ -3,7 +3,7 @@ import { useTheme } from '@/src/hooks/useTheme';
 import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -153,11 +153,11 @@ function AttendanceContent() {
     await loadJugadores(id, selectedDate);
   };
 
-  const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
+  const handleDateChange = (_event: unknown, date: Date) => {
     if (Platform.OS === 'android') {
       setShowDatePicker(false);
     }
-    if (event.type === 'set' && date && date.getTime() !== selectedDate.getTime()) {
+    if (date.getTime() !== selectedDate.getTime()) {
       setSelectedDate(date);
       // Reload attendance for the new date in the same event, not in an effect
       if (jugadores.length > 0) {
@@ -322,7 +322,7 @@ function AttendanceContent() {
                 value={selectedDate}
                 mode="date"
                 display="inline"
-                onChange={handleDateChange}
+                onValueChange={handleDateChange}
               />
               <Pressable style={styles.modalCloseButton} onPress={() => setShowDatePicker(false)}>
                 <Text style={styles.modalCloseText}>Listo</Text>
@@ -336,8 +336,8 @@ function AttendanceContent() {
           value={selectedDate}
           mode="date"
           display="default"
-          onChange={handleDateChange}
-          onTouchCancel={() => setShowDatePicker(false)}
+          onValueChange={handleDateChange}
+          onDismiss={() => setShowDatePicker(false)}
         />
       )}
 

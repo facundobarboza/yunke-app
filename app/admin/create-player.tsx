@@ -216,11 +216,9 @@ export default function CreatePlayerScreen() {
                     display="spinner"
                     maximumDate={new Date()}
                     minimumDate={new Date(1950, 0, 1)}
-                    onChange={(_, date) => {
-                      if (date) {
-                        const iso = date.toISOString().split('T')[0];
-                        setFechaNacimiento(iso);
-                      }
+                    onValueChange={(_, date) => {
+                      const iso = date.toISOString().split('T')[0];
+                      setFechaNacimiento(iso);
                     }}
                   />
                 </View>
@@ -235,13 +233,12 @@ export default function CreatePlayerScreen() {
               display="default"
               maximumDate={new Date()}
               minimumDate={new Date(1950, 0, 1)}
-              onChange={(_, date) => {
+              onValueChange={(_, date) => {
                 setShowDatePicker(false);
-                if (date) {
-                  const iso = date.toISOString().split('T')[0];
-                  setFechaNacimiento(iso);
-                }
+                const iso = date.toISOString().split('T')[0];
+                setFechaNacimiento(iso);
               }}
+              onDismiss={() => setShowDatePicker(false)}
             />
           )}
 
