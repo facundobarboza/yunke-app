@@ -46,7 +46,8 @@
       ],
       "expo-secure-store",
       "@react-native-community/datetimepicker",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withMinPodDeploymentTarget"
     ],
     "experiments": {
       "typedRoutes": true
