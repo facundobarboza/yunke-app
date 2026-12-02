@@ -110,7 +110,6 @@ export default function ProfileScreen() {
     if (!user?.email) return;
     
     const redirectTo = ExpoLinking.createURL('reset-password');
-    console.log('[Profile] resetPasswordForEmail redirectTo:', redirectTo);
     
     const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
       redirectTo,
@@ -128,7 +127,6 @@ export default function ProfileScreen() {
     setLoadingForgot(true);
     try {
       const redirectTo = ExpoLinking.createURL('reset-password');
-      console.log('[Profile] forgotPassword resetPasswordForEmail redirectTo:', redirectTo);
       
       const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
         redirectTo,

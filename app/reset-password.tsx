@@ -30,8 +30,8 @@ const parseUrlParams = (url: string): Record<string, string> => {
         if (key) params[key] = value ?? '';
       });
     }
-  } catch (e) {
-    console.log('[ResetPassword] QueryParams official parser failed:', e);
+  } catch {
+    // Fall through to the manual parsing below.
   }
 
   // Parse query params (?key=value&key2=value2)
@@ -74,7 +74,6 @@ const unwrapExpoDevClientUrl = (url: string) => {
       const nested = parsed.searchParams.get('url');
       if (!nested || nested === current) break;
       const decoded = decodeURIComponent(nested);
-      console.log('[ResetPassword] Unwrapped Expo Dev Client URL:', decoded);
       current = decoded;
       continue;
     } catch {
@@ -91,12 +90,10 @@ const isPasswordRecoveryDeepLink = (url: string) => {
 };
 
 const createSessionFromParams = async (params: Record<string, string>) => {
-  console.log('[ResetPassword] Session params:', Object.keys(params).join(', '));
 
   // If Supabase returned an error (e.g. otp_expired), surface it to caller
   if (params['error']) {
     const errMsg = params['error_description'] || params['error'];
-    console.log('[ResetPassword] Supabase returned error:', errMsg);
     throw new Error(errMsg || 'Recovery link invalid or expired');
   }
 
@@ -106,13 +103,10 @@ const createSessionFromParams = async (params: Record<string, string>) => {
   // `token` here.
   const code = params['code'] || params['token'];
   if (code) {
-    console.log('[ResetPassword] PKCE code/token found, exchanging...');
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      console.log('[ResetPassword] PKCE exchange error:', error.message);
       throw error;
     }
-    console.log('[ResetPassword] PKCE exchange SUCCESS');
     return data.session;
   }
 
@@ -120,27 +114,22 @@ const createSessionFromParams = async (params: Record<string, string>) => {
   const { access_token, refresh_token } = params;
 
   if (!access_token) {
-    console.log('[ResetPassword] No code or access_token found in URL');
     throw new Error('No code or access_token found in URL');
   }
 
-  console.log('[ResetPassword] Implicit flow tokens found');
   const { data, error } = await supabase.auth.setSession({
     access_token,
     refresh_token,
   });
   if (error) {
-    console.log('[ResetPassword] Implicit flow error:', error.message);
     throw error;
   }
 
-  console.log('[ResetPassword] Implicit flow SUCCESS');
   return data.session;
 };
 
 const createSessionFromUrl = async (url: string) => {
   const effectiveUrl = unwrapExpoDevClientUrl(url);
-  console.log('[ResetPassword] Parsing URL:', effectiveUrl);
   const params = parseUrlParams(effectiveUrl);
   return createSessionFromParams(params);
 };
@@ -188,34 +177,20 @@ export default function ResetPasswordScreen() {
   const [loading, setLoading] = useState(false);
   const [validToken, setValidToken] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [debugInfo, setDebugInfo] = useState('');
   const handledRef = useRef(false);
-  const debugTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const addDebug = useCallback((line: string) => {
-    setDebugInfo((prev) => `${prev}${prev ? '\n' : ''}${line}`);
-  }, []);
-
-  const handleParams = useCallback(async (params: Record<string, string>, source: string) => {
+  const handleParams = useCallback(async (params: Record<string, string>) => {
     if (handledRef.current) return;
     handledRef.current = true;
 
-    console.log(`[ResetPassword] Params vía ${source}:`, Object.keys(params).join(', '));
-    addDebug(`[${new Date().toLocaleTimeString()}] Params vía ${source}: ${Object.keys(params).join(', ')}`);
-
     try {
       await createSessionFromParams(params);
-      addDebug('[OK] Sesión creada con el enlace.');
       setValidToken(true);
     } catch (error: any) {
-        console.log('[ResetPassword] Error creating session:', error?.message);
-        addDebug(`[ERROR] ${error?.message || String(error)}`);
-
         // Fallback: check for existing session (user might already be logged in)
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-          console.log('[ResetPassword] Existing session found as fallback');
-          addDebug('[OK] Sesión existente detectada (fallback).');
           setValidToken(true);
         } else {
           const message = error?.message || 'El enlace de recuperación no es válido o ha expirado. Por favor solicitá uno nuevo.';
@@ -224,15 +199,13 @@ export default function ResetPasswordScreen() {
     } finally {
       setChecking(false);
     }
-  }, [addDebug]);
+  }, []);
 
   const handleUrl = useCallback(async (url: string) => {
     const effectiveUrl = unwrapExpoDevClientUrl(url);
-    console.log('[ResetPassword] Deep link received:', url);
-    addDebug(`[${new Date().toLocaleTimeString()}] URL procesada:\n${effectiveUrl || '(ninguna)'}`);
     const params = parseUrlParams(effectiveUrl);
-    await handleParams(params, 'Linking');
-  }, [addDebug, handleParams]);
+    await handleParams(params);
+  }, [handleParams]);
 
   useEffect(() => {
     // PRIORITY 1: expo-router route params. The deep link navigated to this
@@ -241,43 +214,32 @@ export default function ResetPasswordScreen() {
     // null and the url event can fire before this screen mounts.
     const routeParams = extractParamsFromSearchParams(searchParams);
     if (isRecoveryParams(routeParams)) {
-      console.log('[ResetPassword] Recovery params via useLocalSearchParams:', Object.keys(routeParams).join(', '));
-      handleParams(routeParams, 'expo-router');
+      handleParams(routeParams);
     } else {
       // PRIORITY 2: check initial URL (deep link on cold start)
-      console.log('[ResetPassword] Checking initial URL...');
       Linking.getInitialURL().then((url) => {
-        console.log('[ResetPassword] Initial URL:', url || '(none)');
-        addDebug(`[${new Date().toLocaleTimeString()}] getInitialURL: ${url || '(ninguna)'}`);
         if (url && isPasswordRecoveryDeepLink(url)) {
           handleUrl(url);
         } else {
-          addDebug('URL inicial sin params de recovery (code/token/access_token/error).');
           // No initial recovery link — check for existing session.
           // Do not lock out later URL events by setting handledRef when no URL is present.
-          console.log('[ResetPassword] No recovery link in initial URL, checking session...');
           supabase.auth.getSession().then(({ data: { session } }) => {
             if (session) {
-              console.log('[ResetPassword] Existing session found in useEffect');
-              addDebug('[OK] Sesión existente detectada.');
               handledRef.current = true;
               setValidToken(true);
               setChecking(false);
             } else {
-              console.log('[ResetPassword] No session in useEffect');
               // Keep checking open for a later deep link event.
               // On Android the deep link intent can arrive shortly after
               // getInitialURL resolves to null — give the URL event a window
               // before declaring the link invalid.
               const timeout = setTimeout(() => {
                 if (!handledRef.current) {
-                  console.log('[ResetPassword] No URL event within window, showing error');
-                  addDebug(`[${new Date().toLocaleTimeString()}] Timeout: ningún evento de URL válido en 4s.`);
                   setChecking(false);
                 }
               }, 4000);
               // @ts-ignore stored so the timeout can be cancelled on unmount
-              debugTimeoutRef.current = timeout;
+              recoveryTimeoutRef.current = timeout;
             }
           });
         }
@@ -286,21 +248,15 @@ export default function ResetPasswordScreen() {
 
     // PRIORITY 3: listen for URL events (deep link on warm start / already running)
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      console.log('[ResetPassword] URL event received:', url);
-      addDebug(`[${new Date().toLocaleTimeString()}] url event: ${url}`);
       if (isPasswordRecoveryDeepLink(url)) {
         handleUrl(url);
-      } else {
-        addDebug('Evento ignorado: sin params de recovery (code/token/access_token/error).');
       }
     });
 
     // 3. Also listen for auth state changes (PASSWORD_RECOVERY event)
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('[ResetPassword] Auth state changed:', event, session ? 'has session' : 'no session');
         if (!handledRef.current && event === 'PASSWORD_RECOVERY' && session) {
-          console.log('[ResetPassword] PASSWORD_RECOVERY event with session');
           handledRef.current = true;
           setValidToken(true);
           setChecking(false);
@@ -312,9 +268,9 @@ export default function ResetPasswordScreen() {
       subscription.remove();
       authSub.unsubscribe();
       // @ts-ignore clear pending timeout
-      if (debugTimeoutRef.current) clearTimeout(debugTimeoutRef.current);
+      if (recoveryTimeoutRef.current) clearTimeout(recoveryTimeoutRef.current);
     };
-  }, [addDebug, handleParams, handleUrl, searchParams]);
+  }, [handleParams, handleUrl, searchParams]);
 
   const handleResetPassword = async () => {
     if (!password || !confirmPassword) {
@@ -371,16 +327,6 @@ export default function ResetPasswordScreen() {
       <View style={styles.container}>
         <View style={styles.card}>
           <Text style={styles.errorText}>El enlace de recuperación no es válido o ha expirado.</Text>
-          {debugInfo ? (
-            <>
-              <Text style={styles.debugTitle}>DIAGNÓSTICO</Text>
-              <Text selectable style={styles.debugText}>{debugInfo}</Text>
-            </>
-          ) : (
-            <Text style={styles.debugTitle}>
-              (Sin diagnóstico: esta APK no incluye el build con el texto de depuración. Reinstalá la versión nueva.)
-            </Text>
-          )}
           <View style={styles.button} onTouchEnd={() => router.replace('/(tabs)')}>
             <Text style={styles.buttonText}>Volver al inicio</Text>
           </View>
@@ -492,21 +438,6 @@ const createStyles = (theme: ThemePalette) =>
     fontSize: 16,
     color: yunke.error,
     textAlign: 'center',
-  },
-  debugText: {
-    marginTop: 8,
-    fontSize: 11,
-    color: theme.textSecondary,
-    textAlign: 'left',
-    backgroundColor: theme.surface,
-    borderRadius: 8,
-    padding: 8,
-  },
-  debugTitle: {
-    marginTop: 12,
-    fontSize: 10,
-    fontFamily: 'Montserrat_600SemiBold',
-    color: theme.textSecondary,
-    textAlign: 'center',
+    marginBottom: 16,
   },
 });
