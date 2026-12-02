@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -19,68 +19,67 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
-import type { Permission } from '../../src/types/rbac';
+import type { Permission, Role } from '../../src/types/rbac';
+import { useAllPermissions, useRoleById, useRolePermissionIds, useSaveRole } from '../../src/hooks/useRbacForm';
 import { AdminGuard } from '../../src/components/AdminGuard';
 
 export default function CreateRoleScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams();
-  const isEditing = !!id;
+  const roleId = id ? (id as string) : undefined;
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const permissionsQuery = useAllPermissions();
+  const roleQuery = useRoleById(roleId);
+  const rolePermissionsQuery = useRolePermissionIds(roleId);
 
-  const cargarDatos = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Cargar todos los permisos disponibles
-      const { data: allPermissions, error: permError } = await supabase
-        .from('permissions')
-        .select('*')
-        .order('name', { ascending: true });
-
-      if (permError) throw permError;
-      setPermissions(allPermissions || []);
-
-      // Si es edición, cargar datos del rol y sus permisos actuales
-      if (id) {
-        const { data: roleData, error: roleError } = await supabase
-          .from('roles')
-          .select('*')
-          .eq('id', id)
-          .single();
-
-        if (roleError) throw roleError;
-
-        setName(roleData.name);
-        setDescription(roleData.description || '');
-
-        const { data: rolePerms, error: rpError } = await supabase
-          .from('role_permissions')
-          .select('permission_id')
-          .eq('role_id', id);
-
-        if (rpError) throw rpError;
-
-        setSelectedIds(new Set((rolePerms || []).map((rp) => rp.permission_id)));
-      }
-    } catch (error: any) {
-      Alert.alert('Error', error.message);
-    }
-    setLoading(false);
-  }, [id]);
+  const loading =
+    permissionsQuery.isPending ||
+    (!!roleId && (roleQuery.isPending || rolePermissionsQuery.isPending));
+  // Same precedence as the previous sequential load: the first failing step
+  // is reported and the data after it is left empty.
+  const error = permissionsQuery.error ?? roleQuery.error ?? rolePermissionsQuery.error;
 
   useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+    if (!loading && error) Alert.alert('Error', error.message);
+  }, [loading, error]);
+
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;
+
+  const role = permissionsQuery.error ? null : roleQuery.data ?? null;
+  const assignedPermissionIds = role && !rolePermissionsQuery.error ? rolePermissionsQuery.data ?? [] : [];
+
+  return (
+    <RoleForm
+      id={roleId}
+      permissions={permissionsQuery.data ?? []}
+      initial={role}
+      initialPermissionIds={assignedPermissionIds}
+    />
+  );
+}
+
+function RoleForm({
+  id,
+  permissions,
+  initial,
+  initialPermissionIds,
+}: {
+  id: string | undefined;
+  permissions: Permission[];
+  initial: Role | null;
+  initialPermissionIds: number[];
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const isEditing = !!id;
+
+  const [name, setName] = useState(initial?.name ?? '');
+  const [description, setDescription] = useState(initial?.description || '');
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set(initialPermissionIds));
+  const { mutate: guardarRol, isPending: saving } = useSaveRole();
 
   const togglePermission = (permissionId: number) => {
     setSelectedIds((prev) => {
@@ -94,67 +93,30 @@ export default function CreateRoleScreen() {
     });
   };
 
-  const handleGuardar = async () => {
+  const handleGuardar = () => {
     if (!name.trim()) {
       Alert.alert('Error', 'El nombre del rol es obligatorio.');
       return;
     }
 
-    setSaving(true);
-    try {
-      let roleId: number;
-
-      if (isEditing) {
-        const { error } = await supabase
-          .from('roles')
-          .update({ name: name.trim(), description: description.trim() || null })
-          .eq('id', id);
-
-        if (error) throw error;
-        roleId = Number(id);
-
-        // Eliminar role_permissions existentes
-        const { error: deleteError } = await supabase
-          .from('role_permissions')
-          .delete()
-          .eq('role_id', roleId);
-
-        if (deleteError) throw deleteError;
-      } else {
-        const { data: newRole, error } = await supabase
-          .from('roles')
-          .insert({ name: name.trim(), description: description.trim() || null })
-          .select('id')
-          .single();
-
-        if (error) throw error;
-        roleId = newRole.id;
+    guardarRol(
+      {
+        id,
+        name: name.trim(),
+        description: description.trim() || null,
+        permissionIds: Array.from(selectedIds),
+      },
+      {
+        onSuccess: () => {
+          Alert.alert('Éxito', isEditing ? 'Rol actualizado.' : 'Rol creado.');
+          router.back();
+        },
+        onError: (error) => {
+          Alert.alert('Error', error.message);
+        },
       }
-
-      // Insertar nuevos role_permissions
-      if (selectedIds.size > 0) {
-        const inserts = Array.from(selectedIds).map((permissionId) => ({
-          role_id: roleId,
-          permission_id: permissionId,
-        }));
-
-        const { error: insertError } = await supabase
-          .from('role_permissions')
-          .insert(inserts);
-
-        if (insertError) throw insertError;
-      }
-
-      Alert.alert('Éxito', isEditing ? 'Rol actualizado.' : 'Rol creado.');
-      router.back();
-    } catch (error: any) {
-      Alert.alert('Error', error.message);
-    } finally {
-      setSaving(false);
-    }
+    );
   };
-
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;
 
   return (
     <AdminGuard permission="gestionar_roles">

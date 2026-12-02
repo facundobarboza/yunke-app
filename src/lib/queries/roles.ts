@@ -201,4 +201,108 @@ export async function getUsersWithRoles() {
   return usersWithRoles;
 }
 
+// ---------------------------------------------------------------------------
+// Admin form helpers (create/edit screens for permissions and roles)
+// ---------------------------------------------------------------------------
 
+export async function getPermissionById(id: string) {
+  const { data, error } = await supabase
+    .from('permissions')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) throw error;
+  return data as Permission;
+}
+
+export async function getRoleById(id: string) {
+  const { data, error } = await supabase
+    .from('roles')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) throw error;
+  return data as Role;
+}
+
+export async function getRolePermissionIds(roleId: string) {
+  const { data, error } = await supabase
+    .from('role_permissions')
+    .select('permission_id')
+    .eq('role_id', roleId);
+
+  if (error) throw error;
+  return (data || []).map((rp) => rp.permission_id as number);
+}
+
+export type PermissionPayload = {
+  name: string;
+  code: string;
+  description: string | null;
+};
+
+// Updates the permission when an id is given, otherwise inserts a new one.
+export async function savePermission({ id, payload }: { id?: string; payload: PermissionPayload }) {
+  if (id) {
+    const { error } = await supabase.from('permissions').update(payload).eq('id', id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from('permissions').insert(payload);
+    if (error) throw error;
+  }
+}
+
+export type SaveRoleInput = {
+  id?: string;
+  name: string;
+  description: string | null;
+  permissionIds: number[];
+};
+
+// Saves the role and replaces its permission assignments:
+// edit = update role, delete all its role_permissions, insert the selected ones;
+// create = insert role, insert the selected role_permissions.
+export async function saveRole({ id, name, description, permissionIds }: SaveRoleInput) {
+  let roleId: number;
+
+  if (id) {
+    const { error } = await supabase
+      .from('roles')
+      .update({ name, description })
+      .eq('id', id);
+
+    if (error) throw error;
+    roleId = Number(id);
+
+    const { error: deleteError } = await supabase
+      .from('role_permissions')
+      .delete()
+      .eq('role_id', roleId);
+
+    if (deleteError) throw deleteError;
+  } else {
+    const { data: newRole, error } = await supabase
+      .from('roles')
+      .insert({ name, description })
+      .select('id')
+      .single();
+
+    if (error) throw error;
+    roleId = newRole.id;
+  }
+
+  if (permissionIds.length > 0) {
+    const inserts = permissionIds.map((permissionId) => ({
+      role_id: roleId,
+      permission_id: permissionId,
+    }));
+
+    const { error: insertError } = await supabase
+      .from('role_permissions')
+      .insert(inserts);
+
+    if (insertError) throw insertError;
+  }
+}

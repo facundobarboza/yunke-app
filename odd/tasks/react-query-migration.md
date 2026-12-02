@@ -15,7 +15,7 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, iOS simulator
 ## Tasks
 
 - T1 [S2,S3,S7] Read-only screens — route: delegated (context backstop) — status: done (commit: see L3)
-- T2 [S2,S4,S7] Admin forms — route: TBD — status: pending
+- T2 [S2,S4,S7] Admin forms — route: delegated, 3 parallel writers with disjoint surfaces (A benefit+sponsor, B player+match, C permission+role) — status: done (see L5)
 - T3 [S2,S5,S7] Attendance — route: TBD — status: pending
 - T4 [S6] reset-password decision — route: inline — status: pending
 
@@ -24,3 +24,5 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, iOS simulator
 - L1 (2026-12-02, user): "dale" to "te propongo armar un plan para la migración a React Query antes de tocar código"; then "si" to "¿Arranco con la tanda 1, las pantallas de solo lectura?"
 - L2: Baseline lint 12 problems, all set-state-in-effect (create-* x6, attendance, benefit/[id], benefits, player/[id], reset-password, sponsor/[id]).
 - L3 (2026-12-02): T1 done. Hooks useBeneficios/useBeneficio/useSponsor(+Gallery)/useJugador(+Fotos); query fns in src/lib/queries/{beneficios,sponsors,jugadores}.ts. Query fns return null/[] on error (no throw) because the default QueryClient retries 3x and would delay not-found/empty states; behavior unchanged (S7). Lint 12 -> 8. Simulator: benefits list, benefit detail, player detail, sponsor detail load. Incident: during testing the admin sponsors visibility toggle for "Nodo" was tapped by mistake and reverted ~10s later.
+- L4 (2026-12-02, user): "Arranca con la tanda 2". Write tests: edit a field and restore it.
+- L5 (2026-12-02): T2 done in 3 commits (benefit+sponsor, player+match, permission+role). Lint 8 -> 2 (attendance, reset-password). Simulator: all six forms load; saving an unchanged benefit succeeded. Roles list and create-role permissions list are empty for the admin user both before and after the change (pre-existing RLS/data issue, not a regression; verified with git stash differential). Pre-existing warning: icon "music-note-outline" stored for a benefit is not a valid Ionicons name.

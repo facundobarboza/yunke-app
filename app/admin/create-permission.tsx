@@ -5,10 +5,11 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
+import type { Permission } from '../../src/types/rbac';
+import { usePermissionById, useSavePermission } from '../../src/hooks/useRbacForm';
 import { AdminGuard } from '../../src/components/AdminGuard';
 
 function slugify(text: string): string {
@@ -28,41 +29,32 @@ function slugify(text: string): string {
 export default function CreatePermissionScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams();
-  const isEditing = !!id;
-
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [description, setDescription] = useState('');
-  const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-
-  const fetchPermission = useCallback(async (permissionId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('permissions')
-        .select('*')
-        .eq('id', permissionId)
-        .single();
-
-      if (error) throw error;
-
-      setName(data.name);
-      setCode(data.code);
-      setDescription(data.description || '');
-      setCodeManuallyEdited(true);
-    } catch (error: any) {
-      Alert.alert('Error', error.message);
-    }
-    setLoading(false);
-  }, []);
+  const permissionId = id ? (id as string) : undefined;
+  const { data: permission, error, isPending } = usePermissionById(permissionId);
+  const loading = !!permissionId && isPending;
 
   useEffect(() => {
-    if (isEditing) fetchPermission(id as string);
-  }, [id, isEditing, fetchPermission]);
+    if (error) Alert.alert('Error', error.message);
+  }, [error]);
+
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;
+
+  return <PermissionForm id={permissionId} initial={permission ?? null} />;
+}
+
+function PermissionForm({ id, initial }: { id: string | undefined; initial: Permission | null }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const isEditing = !!id;
+
+  const [name, setName] = useState(initial?.name ?? '');
+  const [code, setCode] = useState(initial?.code ?? '');
+  const [description, setDescription] = useState(initial?.description || '');
+  const [codeManuallyEdited, setCodeManuallyEdited] = useState(!!initial);
+  const { mutate: guardarPermiso, isPending: saving } = useSavePermission();
 
   const handleNameChange = (text: string) => {
     setName(text);
@@ -76,7 +68,7 @@ export default function CreatePermissionScreen() {
     setCodeManuallyEdited(true);
   };
 
-  const handleGuardar = async () => {
+  const handleGuardar = () => {
     if (!name.trim()) {
       Alert.alert('Error', 'El nombre del permiso es obligatorio.');
       return;
@@ -86,33 +78,25 @@ export default function CreatePermissionScreen() {
       return;
     }
 
-    setSaving(true);
-    try {
-      const payload = {
-        name: name.trim(),
-        code: code.trim(),
-        description: description.trim() || null,
-      };
+    const payload = {
+      name: name.trim(),
+      code: code.trim(),
+      description: description.trim() || null,
+    };
 
-      if (isEditing) {
-        const { error } = await supabase.from('permissions').update(payload).eq('id', id);
-        if (error) throw error;
-        Alert.alert('Éxito', 'Permiso actualizado.');
-      } else {
-        const { error } = await supabase.from('permissions').insert(payload);
-        if (error) throw error;
-        Alert.alert('Éxito', 'Permiso creado.');
+    guardarPermiso(
+      { id, payload },
+      {
+        onSuccess: () => {
+          Alert.alert('Éxito', isEditing ? 'Permiso actualizado.' : 'Permiso creado.');
+          router.back();
+        },
+        onError: (error) => {
+          Alert.alert('Error', error.message);
+        },
       }
-
-      router.back();
-    } catch (error: any) {
-      Alert.alert('Error', error.message);
-    } finally {
-      setSaving(false);
-    }
+    );
   };
-
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;
 
   return (
     <AdminGuard permission="gestionar_permisos">
