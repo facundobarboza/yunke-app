@@ -8,12 +8,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "yunkeapp",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#010100",
-      "imageWidth": 578
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.yunke.app",
@@ -41,7 +35,12 @@
         {
           "image": "./assets/images/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#ffffff",
+          "imageWidth": 578,
+          "dark": {
+            "image": "./assets/images/splash.png",
+            "backgroundColor": "#010100"
+          }
         }
       ],
       "expo-secure-store",
