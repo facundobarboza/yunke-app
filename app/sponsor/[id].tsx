@@ -6,66 +6,16 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { supabase } from '../../src/supabase';
-
-type Sponsor = {
-  id: string;
-  nombre: string;
-  logo_url: string | null;
-  portada_url: string | null;
-  descripcion: string | null;
-  horarios: string | null;
-  direccion: string | null;
-  telefono: string | null;
-  telefono_whatsapp: boolean | null;
-  telefono_llamada: boolean | null;
-  web_url: string | null;
-  instagram: string | null;
-  facebook: string | null;
-};
-
-type GalleryImage = {
-  id: string;
-  url: string;
-  caption: string | null;
-};
+import { useSponsor, useSponsorGallery } from '../../src/hooks/useSponsor';
 
 export default function SponsorDetailScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const [sponsor, setSponsor] = useState<Sponsor | null>(null);
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchSponsor = useCallback(async () => {
-    const { data } = await supabase
-      .from('sponsors')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (data) setSponsor(data);
-    setLoading(false);
-  }, [id]);
-
-  const fetchGallery = useCallback(async () => {
-    const { data } = await supabase
-      .from('sponsor_images')
-      .select('id, url, caption')
-      .eq('sponsor_id', id)
-      .order('orden', { ascending: true });
-
-    if (data) setGalleryImages(data);
-  }, [id]);
-
-  useEffect(() => {
-    fetchSponsor();
-    fetchGallery();
-  }, [fetchSponsor, fetchGallery]);
+  const { data: sponsor, isPending: loading } = useSponsor(id as string | undefined);
+  const { data: galleryImages = [] } = useSponsorGallery(id as string | undefined);
 
   const openLink = (url: string) => {
     if (url) Linking.openURL(url);

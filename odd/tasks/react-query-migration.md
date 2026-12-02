@@ -1,0 +1,26 @@
+Objective: migrate screen data loading to React Query to remove the 12 react-hooks/set-state-in-effect findings.
+Branch: main (user prefers direct commits to main, no PRs). Delivery: one commit per slice, pushed after simulator check.
+Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, iOS simulator with admin session).
+
+## Specs
+
+- S1: "armar un plan para la migración a React Query" — plan approved by the user ("si") on 2026-12-02.
+- S2: Follow the existing pattern: query functions per domain in `src/lib/queries/<domain>.ts`, hooks in `src/hooks/`, keys like `['beneficios', id]` (see `src/hooks/useFeatureFlag.ts`).
+- S3: Read-only screens (`app/benefits.tsx`, `app/benefit/[id].tsx`, `app/sponsor/[id].tsx`, `app/player/[id].tsx`) load data with `useQuery`; no set-state-in-effect left in them.
+- S4: Admin forms (`app/admin/create-{benefit,sponsor,player,match,permission,role}.tsx`) split into a container (useQuery + spinner) and a form that initializes its state from props; writes use `useMutation` + `invalidateQueries`.
+- S5: `app/attendance.tsx` loads with `useQuery` keyed by category and date; save uses `useMutation`.
+- S6: `app/reset-password.tsx` is deep-link session handling, not data loading; decide whether it stays as a documented exception.
+- S7: Behavior unchanged: same queries, same UI, same loading and empty states.
+
+## Tasks
+
+- T1 [S2,S3,S7] Read-only screens — route: delegated (context backstop) — status: done (commit: see L3)
+- T2 [S2,S4,S7] Admin forms — route: TBD — status: pending
+- T3 [S2,S5,S7] Attendance — route: TBD — status: pending
+- T4 [S6] reset-password decision — route: inline — status: pending
+
+## Log
+
+- L1 (2026-12-02, user): "dale" to "te propongo armar un plan para la migración a React Query antes de tocar código"; then "si" to "¿Arranco con la tanda 1, las pantallas de solo lectura?"
+- L2: Baseline lint 12 problems, all set-state-in-effect (create-* x6, attendance, benefit/[id], benefits, player/[id], reset-password, sponsor/[id]).
+- L3 (2026-12-02): T1 done. Hooks useBeneficios/useBeneficio/useSponsor(+Gallery)/useJugador(+Fotos); query fns in src/lib/queries/{beneficios,sponsors,jugadores}.ts. Query fns return null/[] on error (no throw) because the default QueryClient retries 3x and would delay not-found/empty states; behavior unchanged (S7). Lint 12 -> 8. Simulator: benefits list, benefit detail, player detail, sponsor detail load. Incident: during testing the admin sponsors visibility toggle for "Nodo" was tapped by mistake and reverted ~10s later.

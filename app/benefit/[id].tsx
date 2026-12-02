@@ -5,42 +5,15 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { supabase } from '../../src/supabase';
-
-type Beneficio = {
-  id: string;
-  tienda: string;
-  descuento: string;
-  detalle: string;
-  icono: string;
-  terminos: string | null;
-  portada: string | null;
-};
+import { useBeneficio } from '../../src/hooks/useBeneficio';
 
 export default function BenefitDetailScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const [beneficio, setBeneficio] = useState<Beneficio | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchBeneficio = useCallback(async () => {
-    const { data } = await supabase
-      .from('beneficios')
-      .select('id, tienda, descuento, detalle, icono, terminos, portada')
-      .eq('id', id)
-      .single();
-
-    if (data) setBeneficio(data);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => {
-    fetchBeneficio();
-  }, [fetchBeneficio]);
+  const { data: beneficio, isPending: loading } = useBeneficio(id as string | undefined);
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;

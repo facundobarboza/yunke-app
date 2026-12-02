@@ -5,33 +5,12 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
+import { useJugador, useJugadorFotos } from '../../src/hooks/useJugador';
 
 const { width } = Dimensions.get('window');
-
-type JugadorDetalle = {
-  id: string;
-  nombre: string;
-  apellido: string | null;
-  dorsal: number | null;
-  dni: string | null;
-  is_capitan: boolean | null;
-  posicion: string | null;
-  foto_url: string | null;
-  fecha_nacimiento: string | null;
-  nacionalidad: string | null;
-  instagram: string | null;
-  descripcion: string | null;
-  categoria: { nombre: string } | null;
-};
-
-type Foto = {
-  id: string;
-  url: string;
-};
 
 export default function PlayerDetailScreen() {
   const styles = useThemedStyles(createStyles);
@@ -39,33 +18,9 @@ export default function PlayerDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const [jugador, setJugador] = useState<JugadorDetalle | null>(null);
-  const [fotos, setFotos] = useState<Foto[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchJugadorData = useCallback(async (jugadorId: string) => {
-    // Pedimos los datos del jugador y el nombre de su categoría
-    const { data: jugadorData } = await supabase
-      .from('jugadores')
-      .select('*, categorias(nombre)')
-      .eq('id', jugadorId)
-      .single();
-
-    // Pedimos las fotos de la galería
-    const { data: fotosData } = await supabase
-      .from('jugador_fotos')
-      .select('id, url')
-      .eq('jugador_id', jugadorId)
-      .order('created_at', { ascending: false });
-
-    setJugador(jugadorData as JugadorDetalle);
-    setFotos(fotosData || []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    if (id) fetchJugadorData(id as string);
-  }, [id, fetchJugadorData]);
+  const { data: jugador, isPending: jugadorPending } = useJugador(id as string | undefined);
+  const { data: fotos = [], isPending: fotosPending } = useJugadorFotos(id as string | undefined);
+  const loading = jugadorPending || fotosPending;
 
   // Current time captured once on mount so render stays pure
   const [now] = useState(() => Date.now());

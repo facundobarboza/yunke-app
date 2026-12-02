@@ -7,42 +7,14 @@ import { useTheme } from '@/src/hooks/useTheme';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { supabase } from '../src/supabase';
-
-type Beneficio = {
-  id: string;
-  tienda: string;
-  descuento: string;
-  detalle: string;
-  icono: string;
-  terminos: string | null;
-};
+import { useBeneficios } from '../src/hooks/useBeneficios';
 
 export default function BenefitsScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
-  const [beneficios, setBeneficios] = useState<Beneficio[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const cargarBeneficios = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('beneficios')
-      .select('id, tienda, descuento, detalle, icono, terminos')
-      .eq('is_active', true)
-      .order('orden', { ascending: true });
-
-    if (!error && data) {
-      setBeneficios(data);
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    cargarBeneficios();
-  }, [cargarBeneficios]);
+  const { data: beneficios = [], isPending: loading } = useBeneficios();
 
   return (
     <>
