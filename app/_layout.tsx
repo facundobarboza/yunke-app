@@ -73,7 +73,14 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <View style={{ flex: 1 }}>
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              // Follow the in-app theme, which can differ from the system appearance.
+              // With view controller-based status bar appearance, the native screen owns this style.
+              statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
+            }}
+          >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="reset-password" />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
