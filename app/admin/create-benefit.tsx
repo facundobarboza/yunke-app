@@ -8,10 +8,13 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../../src/supabase';
 import { AdminGuard } from '../../src/components/AdminGuard';
+import { useBeneficioForm } from '../../src/hooks/useBeneficioForm';
+import type { BeneficioDetalle } from '../../src/lib/queries/beneficios';
 
 const ICONOS = [
   'pricetag-outline',
@@ -35,33 +38,40 @@ const ICONOS = [
 export default function CreateBenefitScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const router = useRouter();
   const { id } = useLocalSearchParams();
+  const beneficioId = id as string | undefined;
+  const { data, isPending } = useBeneficioForm(beneficioId);
+
+  if (beneficioId && isPending) {
+    return (
+      <AdminGuard permission="gestionar_beneficios">
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>
+      </AdminGuard>
+    );
+  }
+
+  return <BenefitForm id={beneficioId} initial={data ?? null} />;
+}
+
+type BenefitFormProps = {
+  id: string | undefined;
+  initial: BeneficioDetalle | null;
+};
+
+function BenefitForm({ id, initial }: BenefitFormProps) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const isEditing = !!id;
 
-  const [tienda, setTienda] = useState('');
-  const [descuento, setDescuento] = useState('');
-  const [detalle, setDetalle] = useState('');
-  const [terminos, setTerminos] = useState('');
-  const [icono, setIcono] = useState('pricetag-outline');
-  const [portadaUri, setPortadaUri] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const fetchBeneficio = useCallback(async (beneficioId: string) => {
-    const { data } = await supabase.from('beneficios').select('*').eq('id', beneficioId).single();
-    if (data) {
-      setTienda(data.tienda);
-      setDescuento(data.descuento);
-      setDetalle(data.detalle);
-      setTerminos(data.terminos ?? '');
-      setIcono(data.icono);
-      setPortadaUri(data.portada ?? null);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isEditing) fetchBeneficio(id as string);
-  }, [id, isEditing, fetchBeneficio]);
+  const [tienda, setTienda] = useState(initial?.tienda ?? '');
+  const [descuento, setDescuento] = useState(initial?.descuento ?? '');
+  const [detalle, setDetalle] = useState(initial?.detalle ?? '');
+  const [terminos, setTerminos] = useState(initial?.terminos ?? '');
+  const [icono, setIcono] = useState(initial?.icono ?? 'pricetag-outline');
+  const [portadaUri, setPortadaUri] = useState<string | null>(initial?.portada ?? null);
 
   const pickPortada = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -81,14 +91,8 @@ export default function CreateBenefitScreen() {
     return data.publicUrl;
   };
 
-  const handleGuardar = async () => {
-    if (!tienda || !descuento || !detalle) {
-      Alert.alert('Error', 'Todos los campos son obligatorios');
-      return;
-    }
-    setSaving(true);
-
-    try {
+  const saveMutation = useMutation({
+    mutationFn: async () => {
       const payload: Record<string, any> = { tienda, descuento, detalle, icono, terminos: terminos || null };
       const finalPortada = portadaUri ? await uploadPortada(portadaUri) : null;
       if (finalPortada) payload.portada = finalPortada;
@@ -96,18 +100,28 @@ export default function CreateBenefitScreen() {
       if (isEditing) {
         const { error } = await supabase.from('beneficios').update(payload).eq('id', id);
         if (error) throw error;
-        Alert.alert('Éxito', 'Beneficio actualizado.');
       } else {
         const { error } = await supabase.from('beneficios').insert({ ...payload, is_active: true });
         if (error) throw error;
-        Alert.alert('Éxito', 'Beneficio creado.');
       }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['beneficios'] });
+      Alert.alert('Éxito', isEditing ? 'Beneficio actualizado.' : 'Beneficio creado.');
       router.back();
-    } catch (error: any) {
+    },
+    onError: (error: any) => {
       Alert.alert('Error', error.message);
-    } finally {
-      setSaving(false);
+    },
+  });
+  const saving = saveMutation.isPending;
+
+  const handleGuardar = () => {
+    if (!tienda || !descuento || !detalle) {
+      Alert.alert('Error', 'Todos los campos son obligatorios');
+      return;
     }
+    saveMutation.mutate();
   };
 
   return (
@@ -221,6 +235,7 @@ export default function CreateBenefitScreen() {
 const createStyles = (theme: ThemePalette) =>
   StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.surface },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.surface },
   
   header: {
     paddingTop: 60,

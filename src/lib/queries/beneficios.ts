@@ -37,3 +37,10 @@ export async function getBeneficio(id: string): Promise<BeneficioDetalle | null>
 
   return data ?? null;
 }
+
+// Same select the admin form used before the migration. Errors resolve to
+// null so the form opens with empty fields, as it did before.
+export async function getBeneficioForm(id: string): Promise<BeneficioDetalle | null> {
+  const { data } = await supabase.from('beneficios').select('*').eq('id', id).single();
+  return data ?? null;
+}

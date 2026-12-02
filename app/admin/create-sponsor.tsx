@@ -8,11 +8,14 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../src/supabase';
 import { AdminGuard } from '../../src/components/AdminGuard';
+import { useSponsorForm } from '../../src/hooks/useSponsorForm';
+import type { SponsorForm as SponsorFormData } from '../../src/lib/queries/sponsors';
 
 type GalleryImage = {
   id: string;
@@ -36,25 +39,49 @@ const socialHandleFromValue = (value: string | null, platform: 'instagram' | 'fa
 export default function CreateSponsorScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const { id } = useLocalSearchParams();
+  const sponsorId = id as string | undefined;
+  const { data, isPending } = useSponsorForm(sponsorId);
+
+  if (sponsorId && isPending) {
+    return (
+      <AdminGuard permission="gestionar_sponsors">
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>
+      </AdminGuard>
+    );
+  }
+
+  return <SponsorForm id={sponsorId} initial={data ?? null} />;
+}
+
+type SponsorFormProps = {
+  id: string | undefined;
+  initial: SponsorFormData | null;
+};
+
+function SponsorForm({ id, initial }: SponsorFormProps) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams();
+  const queryClient = useQueryClient();
   const isEditing = !!id;
+  const sponsor = initial?.sponsor ?? null;
 
-  const [nombre, setNombre] = useState('');
-  const [descripcion, setDescripcion] = useState('');
-  const [direccion, setDireccion] = useState('');
-  const [horarios, setHorarios] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [telefonoWhatsapp, setTelefonoWhatsapp] = useState(true);
-  const [telefonoLlamada, setTelefonoLlamada] = useState(true);
-  const [instagram, setInstagram] = useState('');
-  const [facebook, setFacebook] = useState('');
-  const [webUrl, setWebUrl] = useState('');
-  const [logoUri, setLogoUri] = useState<string | null>(null);
-  const [portadaUri, setPortadaUri] = useState<string | null>(null);
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
-  const [saving, setSaving] = useState(false);
+  const [nombre, setNombre] = useState(sponsor?.nombre ?? '');
+  const [descripcion, setDescripcion] = useState(sponsor?.descripcion || '');
+  const [direccion, setDireccion] = useState(sponsor?.direccion || '');
+  const [horarios, setHorarios] = useState(sponsor?.horarios || '');
+  const [telefono, setTelefono] = useState(sponsor?.telefono || '');
+  const [telefonoWhatsapp, setTelefonoWhatsapp] = useState(sponsor?.telefono_whatsapp ?? true);
+  const [telefonoLlamada, setTelefonoLlamada] = useState(sponsor?.telefono_llamada ?? true);
+  const [instagram, setInstagram] = useState(socialHandleFromValue(sponsor?.instagram ?? null, 'instagram'));
+  const [facebook, setFacebook] = useState(socialHandleFromValue(sponsor?.facebook ?? null, 'facebook'));
+  const [webUrl, setWebUrl] = useState(sponsor?.web_url || '');
+  const [logoUri, setLogoUri] = useState<string | null>(sponsor?.logo_url ?? null);
+  const [portadaUri, setPortadaUri] = useState<string | null>(sponsor?.portada_url ?? null);
+  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>(initial?.gallery ?? []);
 
   const buildSocialUrl = (handle: string, platform: 'instagram' | 'facebook') => {
     const clean = handle.replace(/^@/, '').trim();
@@ -66,29 +93,6 @@ export default function CreateSponsorScreen() {
     const trimmed = value.trim();
     return trimmed === '' ? null : trimmed;
   };
-
-  const fetchSponsor = useCallback(async (sponsorId: string) => {
-    const { data } = await supabase.from('sponsors').select('*').eq('id', sponsorId).single();
-    if (data) {
-      setNombre(data.nombre);
-      setDescripcion(data.descripcion || '');
-      setDireccion(data.direccion || '');
-      setHorarios(data.horarios || '');
-      setTelefono(data.telefono || '');
-      setTelefonoWhatsapp(data.telefono_whatsapp ?? true);
-      setTelefonoLlamada(data.telefono_llamada ?? true);
-      setInstagram(socialHandleFromValue(data.instagram, 'instagram'));
-      setFacebook(socialHandleFromValue(data.facebook, 'facebook'));
-      setWebUrl(data.web_url || '');
-      setLogoUri(data.logo_url);
-      setPortadaUri(data.portada_url);
-    }
-
-    const { data: images } = await supabase.from('sponsor_images').select('id, url, caption').eq('sponsor_id', sponsorId).order('orden', { ascending: true });
-    if (images) setGalleryImages(images);
-  }, []);
-
-  useEffect(() => { if (isEditing) fetchSponsor(id as string); }, [id, isEditing, fetchSponsor]);
 
   const pickImage = async (type: 'logo' | 'portada') => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -128,10 +132,8 @@ export default function CreateSponsorScreen() {
     return data.publicUrl;
   };
 
-  const handleGuardar = async () => {
-    if (!nombre) { Alert.alert('Error', 'El nombre es obligatorio'); return; }
-    setSaving(true);
-    try {
+  const saveMutation = useMutation({
+    mutationFn: async () => {
       const finalLogoUrl = logoUri ? await uploadImage(logoUri, 'sponsors') : null;
       const finalPortadaUrl = portadaUri ? await uploadImage(portadaUri, 'sponsors') : null;
       const payload = {
@@ -188,10 +190,19 @@ export default function CreateSponsorScreen() {
           });
         }
       }
-
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sponsors'] });
       Alert.alert('Éxito', isEditing ? 'Sponsor actualizado.' : 'Sponsor creado.');
       router.back();
-    } catch (error: any) { Alert.alert('Error', error.message); } finally { setSaving(false); }
+    },
+    onError: (error: any) => { Alert.alert('Error', error.message); },
+  });
+  const saving = saveMutation.isPending;
+
+  const handleGuardar = () => {
+    if (!nombre) { Alert.alert('Error', 'El nombre es obligatorio'); return; }
+    saveMutation.mutate();
   };
 
   return (
@@ -288,6 +299,7 @@ export default function CreateSponsorScreen() {
 const createStyles = (theme: ThemePalette) =>
   StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.surface },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.surface },
   header: { paddingTop: 60, paddingBottom: 24, paddingHorizontal: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   backButton: { flexDirection: 'row', alignItems: 'center', paddingBottom: 16, gap: 4 },
   backText: { fontSize: 16, fontFamily: 'Montserrat_500Medium', color: yunke.white },

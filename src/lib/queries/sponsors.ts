@@ -44,3 +44,16 @@ export async function getSponsorGallery(id: string): Promise<SponsorGalleryImage
 
   return data ?? [];
 }
+
+export type SponsorForm = {
+  sponsor: Sponsor | null;
+  gallery: SponsorGalleryImage[];
+};
+
+// Loads the sponsor and its gallery sequentially, like the admin form did
+// before the migration. A missing sponsor still returns its gallery.
+export async function getSponsorForm(id: string): Promise<SponsorForm> {
+  const sponsor = await getSponsor(id);
+  const gallery = await getSponsorGallery(id);
+  return { sponsor, gallery };
+}
