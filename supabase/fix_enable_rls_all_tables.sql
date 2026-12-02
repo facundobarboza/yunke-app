@@ -3,6 +3,10 @@
 -- =============================================================================
 -- Run this in the Supabase SQL Editor to fix the security alert.
 -- It finds all tables in the public schema without RLS and enables it.
+--
+-- Enabling RLS on a table with no policies hides all its rows from the app
+-- (deny by default). The last block warns about those tables; if they are the
+-- RBAC tables, run migrations/023_restore_rbac_rls_policies.sql.
 -- =============================================================================
 
 -- Enable RLS on any table that doesn't have it
@@ -40,4 +44,30 @@ DO $$ BEGIN
       FOR INSERT WITH CHECK (true);
   END IF;
 EXCEPTION WHEN OTHERS THEN NULL;
+END $$;
+
+-- Warn about tables that now have RLS enabled but no policies:
+-- the app cannot read or write them until policies are added.
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  FOR r IN
+    SELECT c.relname AS tablename
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind = 'r'
+      AND c.relrowsecurity = true
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_policies p
+        WHERE p.schemaname = 'public' AND p.tablename = c.relname
+      )
+  LOOP
+    IF r.tablename IN ('roles', 'permissions', 'role_permissions', 'user_roles') THEN
+      RAISE WARNING 'RLS enabled with no policies on public.% (RBAC): run migrations/023_restore_rbac_rls_policies.sql', r.tablename;
+    ELSE
+      RAISE WARNING 'RLS enabled with no policies on public.%: the app cannot access it until policies are added', r.tablename;
+    END IF;
+  END LOOP;
 END $$;
