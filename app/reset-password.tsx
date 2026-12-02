@@ -7,7 +7,6 @@ import { useTheme } from '@/src/hooks/useTheme';
 import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { supabase } from '../src/supabase';
-import * as QueryParams from 'expo-auth-session/build/QueryParams';
 
 /**
  * Parse query params and fragment from a deep link URL natively.
@@ -15,24 +14,10 @@ import * as QueryParams from 'expo-auth-session/build/QueryParams';
  *   - yunkeapp://reset-password?code=xxx  (PKCE)
  *   - yunkeapp://reset-password#access_token=xxx&refresh_token=xxx  (implicit)
  *
- * Falls back to the official expo-auth-session QueryParams parser first,
- * then merges manual parsing as a safety net for URLs that QueryParams
- * does not normalize (e.g. custom schemes).
+ * Parses manually so custom schemes work without relying on URL normalization.
  */
 const parseUrlParams = (url: string): Record<string, string> => {
   const params: Record<string, string> = {};
-
-  // Official parser from expo-auth-session (handles query + fragment + errorCode).
-  try {
-    const { params: officialParams } = QueryParams.getQueryParams(url);
-    if (officialParams) {
-      Object.entries(officialParams).forEach(([key, value]) => {
-        if (key) params[key] = value ?? '';
-      });
-    }
-  } catch {
-    // Fall through to the manual parsing below.
-  }
 
   // Parse query params (?key=value&key2=value2)
   const queryIndex = url.indexOf('?');
