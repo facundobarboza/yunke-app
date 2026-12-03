@@ -76,13 +76,17 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
           <Stack
             screenOptions={{
               headerShown: false,
-              // Follow the in-app theme, which can differ from the system appearance.
+              // Screens open with the dark brand header in both themes, so default to light content.
               // With view controller-based status bar appearance, the native screen owns this style.
-              statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
+              statusBarStyle: 'light',
             }}
           >
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="reset-password" />
+            {/* No brand header here: the top uses the theme surface, so follow the in-app theme. */}
+            <Stack.Screen
+              name="reset-password"
+              options={{ statusBarStyle: scheme === 'dark' ? 'light' : 'dark' }}
+            />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
           </Stack>
         </View>
