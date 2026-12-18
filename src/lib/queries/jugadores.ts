@@ -15,6 +15,7 @@ export type JugadorDetalle = {
   nacionalidad: string | null;
   instagram: string | null;
   descripcion: string | null;
+  categoria_id: number | null;
   categoria: { nombre: string } | null;
 };
 
@@ -28,7 +29,8 @@ export type JugadorFoto = {
 export async function getJugador(id: string): Promise<JugadorDetalle | null> {
   const { data } = await supabase
     .from('jugadores')
-    .select('*, categorias(nombre)')
+    // Alias the relation so it matches JugadorDetalle.categoria
+    .select('*, categoria:categorias(nombre)')
     .eq('id', id)
     .single();
 

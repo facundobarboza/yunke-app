@@ -7,75 +7,51 @@ import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../src/supabase';
+import { resolvePlantelCategoria, usePlantel, usePlantelCategorias } from '../src/hooks/usePlantel';
+import type { Categoria } from '../src/lib/queries/categorias';
+import type { PlantelJugador } from '../src/lib/queries/plantel';
 
-type Categoria = {
-  id: number;
-  nombre: string;
-};
+type Jugador = PlantelJugador;
 
-type Jugador = {
-  id: string;
-  nombre: string;
-  apellido: string | null;
-  is_capitan: boolean | null;
-  posicion: string | null;
-  foto_url: string | null;
-};
+const NO_CATEGORIAS: Categoria[] = [];
+const NO_JUGADORES: Jugador[] = [];
 
 export default function TeamScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { categoria } = useLocalSearchParams<{ categoria?: string }>();
-  const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(null);
-  const [jugadores, setJugadores] = useState<Jugador[]>([]);
-  const [loading, setLoading] = useState(true);
+  // null = follow the URL (or the first category) until the user picks one
+  const [pickedCategoria, setPickedCategoria] = useState<number | null>(null);
   const router = useRouter();
+  const categoriasQuery = usePlantelCategorias();
+  const categorias = categoriasQuery.data ?? NO_CATEGORIAS;
+  const selectedCategoria = pickedCategoria ?? resolvePlantelCategoria(categorias, categoria);
+  const plantelQuery = usePlantel(selectedCategoria);
+  const jugadores = plantelQuery.data ?? NO_JUGADORES;
+  const loading = categoriasQuery.isLoading || plantelQuery.isLoading;
+  const { refetch: refetchCategorias } = categoriasQuery;
+  const { refetch: refetchPlantel } = plantelQuery;
+  const selectedRef = useRef(selectedCategoria);
+  useEffect(() => {
+    selectedRef.current = selectedCategoria;
+  }, [selectedCategoria]);
 
-  const cargarJugadores = useCallback(async (categoriaId: number) => {
-    setLoading(true);
-    const { data } = await supabase
-      .from('jugadores')
-      .select('*')
-      .eq('categoria_id', categoriaId)
-      .eq('is_active', true)
-      .order('nombre', { ascending: true });
-
-    setJugadores(data || []);
-    setLoading(false);
-  }, []);
-
-  const cargarCategorias = useCallback(async () => {
-    const { data } = await supabase
-      .from('categorias')
-      .select('*')
-      .order('orden', { ascending: true });
-
-    if (data && data.length > 0) {
-      setCategorias(data);
-      const initialId = categoria ? Number(categoria) : data[0].id;
-      const validId = data.some((c) => c.id === initialId) ? initialId : data[0].id;
-      setSelectedCategoria(validId);
-      cargarJugadores(validId);
-    } else {
-      setLoading(false);
-    }
-  }, [categoria, cargarJugadores]);
-
+  // Refresh when the screen regains focus, as it did before React Query
   useFocusEffect(
     useCallback(() => {
-      cargarCategorias();
-    }, [cargarCategorias])
+      refetchCategorias();
+      // refetch() ignores `enabled`: skip it until a category is known.
+      // Read through a ref so picking a category doesn't count as a new focus.
+      if (selectedRef.current != null) refetchPlantel();
+    }, [refetchCategorias, refetchPlantel])
   );
 
   const handleCategoriaPress = (id: number) => {
-    setSelectedCategoria(id);
-    cargarJugadores(id);
+    setPickedCategoria(id);
   };
 
   const renderJugador = ({ item, index }: { item: Jugador; index: number }) => (
