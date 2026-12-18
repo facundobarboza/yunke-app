@@ -6,6 +6,7 @@
 import { EmptyState } from '@/components/EmptyState';
 import type { ThemePalette } from '@/constants/Colors';
 import { yunke } from '@/constants/Colors';
+import { webMutedText } from '@/src/components/web/tokens';
 import { WebContainer } from '@/src/components/web/WebContainer';
 import { WebFooter } from '@/src/components/web/WebFooter';
 import { columnWidth, useBreakpoint } from '@/src/hooks/useBreakpoint';
@@ -381,7 +382,7 @@ const createStyles = (theme: ThemePalette) =>
     mutedText: {
       fontSize: 14,
       fontFamily: 'Montserrat_500Medium',
-      color: theme.textSecondary,
+      color: webMutedText(theme),
     },
     matchTeams: { flexDirection: 'row', alignItems: 'center', gap: 24 },
     matchTeam: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -394,7 +395,7 @@ const createStyles = (theme: ThemePalette) =>
     versus: {
       fontSize: 16,
       fontFamily: 'Montserrat_700Bold',
-      color: theme.textSecondary,
+      color: webMutedText(theme),
     },
     matchWhen: { gap: 4 },
     matchDate: {
@@ -406,7 +407,7 @@ const createStyles = (theme: ThemePalette) =>
     matchEmpty: {
       fontSize: 16,
       fontFamily: 'Montserrat_500Medium',
-      color: theme.textSecondary,
+      color: webMutedText(theme),
     },
 
     // Sections

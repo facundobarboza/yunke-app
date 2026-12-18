@@ -19,7 +19,13 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: in progress, public screens, login, session persistence and edit profile pass (see Log L7-L8); native check of the team route pending.
 - T5 [S5] inline: web home mockup to agree the visual direction. Status: done, approved by user (L11-L12).
 - T6 [S5] inline: move home data fetching into shared hooks/queries. Status: done (see Log L13).
-- T7 [S5] inline: web layout shell + web screens per the agreed mockup. Status: in progress, shell + home done (see Log L14); remaining web screens pending.
+- T7 [S5] inline: web layout shell + web home per the agreed mockup. Status: done (cf828df, a774168).
+- T8 [S5] inline: shared web page kit (page wrapper with footer, page header band) so every web screen follows the home's design. Status: done (see Log L18).
+- T9 [S5] inline: calendar: extract its data to a shared query + web calendar page. Status: done (see Log L18).
+- T10 [S5] inline: team roster + player: extract roster data to a shared query + web team and player pages. Status: pending.
+- T11 [S5] inline: web benefits list + benefit detail. Status: pending.
+- T12 [S5] inline: web sponsor detail. Status: pending.
+- T13 [S5] inline: profile and edit profile on web: same logic, web page frame (centered column under the page header). Status: pending.
 
 ## Log
 
@@ -39,3 +45,5 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - L14: T7 shell + home. `src/components/web/WebNavbar.tsx` (top nav, active link, gold account button "Ingresar"/"Mi perfil", hamburger menu under 768 px) mounted in the root layout on web only; bottom tab bar hidden on web. `src/hooks/useBreakpoint.ts`, `WebContainer` (max 1200 px), `WebFooter`. `app/(tabs)/index.web.tsx`: hero, next-match card, team grid (4/2/1 columns, real photos and player counts), socios band (gated by `show_membership_banner` like native), sponsor logos, footer; data from `useHomeData` + `useBeneficios`. Gotchas: expo-router `Link` (and an `asChild` child) rejects style arrays (crash "You are passing an array of styles to a child of <Slot>"): use `StyleSheet.flatten`; local `require()` image needs explicit 100% box. Verified at 1280 px and 390 px, navbar links navigate, export passes. Found: the static HTML has no page content because the root layout returns null until fonts and theme resolve, so `output: "static"` gives no SEO today (pre-existing; follow-up).
 - L15 (2026-12-18, user): "si, subi una imagen de prueba"
 - L16: T3 verified on web: picked a 256x256 test JPEG (9137 bytes) through the avatar button, "Guardar Cambios" -> "Guardado"; after reload the profile image is `storage/v1/object/public/avatars/avatar-<user id>.jpg`, HTTP 200, image/jpeg, 9137 bytes. The user's real avatar is now that test image. Also: WebNavbar had `accessibilityRole="header"` (exposed as an h1 wrapping the links); now `role="navigation"` + `aria-label="Principal"`.
+- L17 (2026-12-18, user): "si, vamos por el diseño propio como la home, siguiendo un diseño acorde entre toda la web." Plan: shared web page kit first (T8), then one task per screen (T9-T13). Profile/edit-profile keep their logic and get a web frame instead of a duplicated screen (946 and 365 lines of auth/form logic).
+- L18: T8 `src/components/web/WebPage.tsx` (scroll page, content column, optional narrow column, footer pinned to the bottom), `WebPageHeader.tsx` (navy band: back link, eyebrow, h1, subtitle, extra children), `tokens.ts` (`WEB_NAVY`, `webMutedText`: #5A5A63 in light mode because theme.textSecondary #8E8E93 is 3.3:1 on white; home switched to it). T9 `src/lib/queries/calendario.ts` + `useCalendario` (native calendar migrated: refetch on focus, pull-to-refresh awaits refetch); `app/(tabs)/calendar.web.tsx`: Próximos/Resultados tabs in the header, category chips, matches grouped by month, row = date block, local/visitor with crests, score (penalties, "Sin resultado" for past matches without a score), category · competition, time, place. Verified in the browser with real results.

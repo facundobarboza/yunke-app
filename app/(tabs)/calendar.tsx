@@ -10,78 +10,35 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
+import { useCalendario } from '../../src/hooks/useCalendario';
+import type { CalendarioPartido } from '../../src/lib/queries/calendario';
 
-type Partido = {
-  id: string;
-  fecha: string;
-  rival: string;
-  es_local: boolean;
-  competicion: string | null;
-  resultado_local: number | null;
-  resultado_visitante: number | null;
-  penales_local: number | null;
-  penales_visitante: number | null;
-  jugado: boolean;
-  escudo_url?: string | null;
-  ubicacion?: string | null;
-  categoria_id: number | null;
-  categoria_nombre: string | null;
-};
+type Partido = CalendarioPartido;
+
+// Stable fallback so the list doesn't get a new array every render
+const NO_PARTIDOS: Partido[] = [];
 
 export default function CalendarScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [proximos, setProximos] = useState<Partido[]>([]);
-  const [resultados, setResultados] = useState<Partido[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading, refetch } = useCalendario();
+  const proximos = data?.proximos ?? NO_PARTIDOS;
+  const resultados = data?.resultados ?? NO_PARTIDOS;
   const [refreshing, setRefreshing] = useState(false);
   const [filtro, setFiltro] = useState<'proximos' | 'resultados'>('proximos');
 
-  const cargarPartidos = async () => {
-    const ahora = new Date().toISOString();
-
-    // Cargar categorías por separado
-    const { data: categoriasData } = await supabase
-      .from('categorias')
-      .select('id, nombre');
-
-    const categoriasMap = new Map<number, string>();
-    if (categoriasData) {
-      categoriasData.forEach((cat) => categoriasMap.set(cat.id, cat.nombre));
-    }
-
-    const { data: dataProximos } = await supabase
-      .from('partidos')
-      .select('*')
-      .gte('fecha', ahora)
-      .order('fecha', { ascending: true });
-
-    const { data: dataResultados } = await supabase
-      .from('partidos')
-      .select('*')
-      .lt('fecha', ahora)
-      .order('fecha', { ascending: false });
-
-    // Mapear categoría_id a nombre
-    const mapCategoria = (partidos: any[]) =>
-      partidos.map((p) => ({
-        ...p,
-        categoria_nombre: p.categoria_id ? categoriasMap.get(p.categoria_id) || null : null,
-      }));
-
-    setProximos(mapCategoria(dataProximos || []));
-    setResultados(mapCategoria(dataResultados || []));
-    setLoading(false);
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
     setRefreshing(false);
   };
 
+  // Refresh when the tab regains focus, as the screen did before React Query
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      cargarPartidos();
-    }, [])
+      refetch();
+    }, [refetch])
   );
 
   const formatearFecha = (fechaISO: string) => {
@@ -220,7 +177,7 @@ export default function CalendarScreen() {
         refreshControl={
           <RefreshControl 
             refreshing={refreshing} 
-            onRefresh={() => { setRefreshing(true); cargarPartidos(); }} 
+            onRefresh={handleRefresh} 
             tintColor={yunke.primary}
           />
         }
