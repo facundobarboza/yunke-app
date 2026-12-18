@@ -13,7 +13,7 @@ import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useCalendario } from '@/src/hooks/useCalendario';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
-import type { CalendarioPartido } from '@/src/lib/queries/calendario';
+import { tieneResultado, type CalendarioPartido } from '@/src/lib/queries/calendario';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -154,7 +154,6 @@ function MatchRow({ partido: p, esResultado }: { partido: CalendarioPartido; esR
   const local = p.es_local ? { name: 'Yunke FC', crest: YUNKE_CREST } : { name: p.rival, crest: rivalCrest };
   const visitante = p.es_local ? { name: p.rival, crest: rivalCrest } : { name: 'Yunke FC', crest: YUNKE_CREST };
   const tienePenales = p.penales_local != null && p.penales_visitante != null;
-  const tieneResultado = p.resultado_local != null && p.resultado_visitante != null;
 
   return (
     <View style={[styles.row, isCompact && styles.rowCompact]}>
@@ -171,7 +170,7 @@ function MatchRow({ partido: p, esResultado }: { partido: CalendarioPartido; esR
           <Crest source={local.crest} />
         </View>
         <View style={styles.score}>
-          {esResultado && tieneResultado ? (
+          {esResultado && tieneResultado(p) ? (
             <>
               <Text style={styles.scoreText}>
                 {p.resultado_local} : {p.resultado_visitante}

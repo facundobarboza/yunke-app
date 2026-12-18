@@ -47,3 +47,8 @@ export async function getCalendario(): Promise<Calendario> {
     resultados: conCategoria(resultadosRes.data ?? []),
   };
 }
+
+// A past match shows its score only when both sides were loaded; otherwise the
+// calendars show "Sin resultado". Shared so native and web follow one rule.
+export const tieneResultado = (p: Pick<CalendarioPartido, 'resultado_local' | 'resultado_visitante'>) =>
+  p.resultado_local != null && p.resultado_visitante != null;

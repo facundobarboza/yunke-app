@@ -11,7 +11,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCalendario } from '../../src/hooks/useCalendario';
-import type { CalendarioPartido } from '../../src/lib/queries/calendario';
+import { tieneResultado, type CalendarioPartido } from '../../src/lib/queries/calendario';
 
 type Partido = CalendarioPartido;
 
@@ -87,7 +87,7 @@ export default function CalendarScreen() {
 
             {/* Score / VS */}
             <View style={styles.scoreColumn}>
-              {esResultado ? (
+              {esResultado && tieneResultado(item) ? (
                 <View style={styles.scoreRow}>
                   {tienePenales && (
                     <Text style={styles.penalesSide}>({item.penales_local})</Text>
@@ -100,9 +100,12 @@ export default function CalendarScreen() {
                   )}
                 </View>
               ) : (
-                <View style={styles.vsBadge}>
-                  <Text style={styles.vsText}>VS</Text>
-                </View>
+                <>
+                  <View style={styles.vsBadge}>
+                    <Text style={styles.vsText}>VS</Text>
+                  </View>
+                  {esResultado && <Text style={styles.sinResultado}>Sin resultado</Text>}
+                </>
               )}
             </View>
 
@@ -340,6 +343,12 @@ const createStyles = (theme: ThemePalette) =>
   vsText: {
     fontSize: 13,
     fontFamily: 'Montserrat_700Bold',
+    color: theme.textSecondary,
+  },
+  sinResultado: {
+    marginTop: 4,
+    fontSize: 11,
+    fontFamily: 'Montserrat_500Medium',
     color: theme.textSecondary,
   },
 
