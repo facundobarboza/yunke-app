@@ -17,6 +17,7 @@ import { useFeatureFlag } from '../../src/hooks/useFeatureFlag';
 import { usePermission } from '../../src/hooks/usePermission';
 import { supabase } from '../../src/supabase';
 import { showAlert } from '@/src/lib/ui/showAlert';
+import { deleteOwnAccount } from '@/src/lib/auth/deleteAccount';
 
 export default function ProfileScreen() {
   const styles = useThemedStyles(createStyles);
@@ -46,6 +47,7 @@ export default function ProfileScreen() {
   const [loadingForgot, setLoadingForgot] = useState(false);
 
   const [loadingPago, setLoadingPago] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleAuth = async () => {
     if (!email || !password) {
@@ -107,6 +109,33 @@ export default function ProfileScreen() {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setEmail(''); setPassword(''); setConfirmPassword(''); setNombre(''); setApellido(''); setTelefono(''); setDni('');
+  };
+
+  const handleDeleteAccount = () => {
+    if (!user) return;
+    showAlert(
+      'Eliminar cuenta',
+      'Se borrarán tu cuenta y tus datos personales de forma permanente. Esta acción no se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            setDeletingAccount(true);
+            try {
+              await deleteOwnAccount(user.id);
+              setEmail(''); setPassword(''); setConfirmPassword(''); setNombre(''); setApellido(''); setTelefono(''); setDni('');
+              showAlert('Cuenta eliminada', 'Tu cuenta y tus datos fueron eliminados.');
+            } catch (error: any) {
+              showAlert('Error', 'No se pudo eliminar la cuenta: ' + error.message);
+            } finally {
+              setDeletingAccount(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleResetPassword = async () => {
@@ -549,6 +578,26 @@ export default function ProfileScreen() {
           <Ionicons name="log-out-outline" size={18} color={yunke.red} />
           <Text style={styles.signOutText}>Cerrar Sesión</Text>
         </Pressable>
+
+        {/* ELIMINAR CUENTA (admin accounts are blocked, also enforced by the RPC) */}
+        {isAdmin ? (
+          <Text style={styles.deleteAccountNote}>
+            Las cuentas de administrador no se pueden eliminar desde la app.
+          </Text>
+        ) : (
+          <Pressable
+            style={styles.deleteAccountButton}
+            onPress={handleDeleteAccount}
+            disabled={deletingAccount}
+            accessibilityRole="button"
+          >
+            {deletingAccount ? (
+              <ActivityIndicator size="small" color={colors.textSecondary} />
+            ) : (
+              <Text style={styles.deleteAccountText}>Eliminar cuenta</Text>
+            )}
+          </Pressable>
+        )}
     </>
   );
 
@@ -1006,5 +1055,26 @@ const createStyles = (theme: ThemePalette) =>
     color: yunke.red, 
     fontSize: 15, 
     fontFamily: 'Montserrat_600SemiBold' 
+  },
+  deleteAccountButton: {
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 24,
+    marginTop: 8,
+  },
+  deleteAccountText: {
+    color: theme.textSecondary,
+    fontSize: 13,
+    fontFamily: 'Montserrat_500Medium',
+    textDecorationLine: 'underline',
+  },
+  deleteAccountNote: {
+    color: theme.textSecondary,
+    fontSize: 12,
+    fontFamily: 'Montserrat_500Medium',
+    textAlign: 'center',
+    marginHorizontal: 24,
+    marginTop: 16,
   },
 });
