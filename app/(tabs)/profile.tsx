@@ -7,13 +7,14 @@ import * as ExpoLinking from 'expo-linking';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../src/hooks/useAuth';
 import { useFeatureFlag } from '../../src/hooks/useFeatureFlag';
 import { usePermission } from '../../src/hooks/usePermission';
 import { supabase } from '../../src/supabase';
+import { showAlert } from '@/src/lib/ui/showAlert';
 
 export default function ProfileScreen() {
   const styles = useThemedStyles(createStyles);
@@ -46,7 +47,7 @@ export default function ProfileScreen() {
 
   const handleAuth = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Por favor ingresa email y contraseña');
+      showAlert('Error', 'Por favor ingresa email y contraseña');
       return;
     }
     setFormLoading(true);
@@ -57,12 +58,12 @@ export default function ProfileScreen() {
         if (error) throw error;
       } else {
         if (!nombre || !apellido || !telefono || !dni) {
-          Alert.alert('Error', 'Todos los campos son obligatorios');
+          showAlert('Error', 'Todos los campos son obligatorios');
           setFormLoading(false);
           return;
         }
         if (password !== confirmPassword) {
-          Alert.alert('Error', 'Las contraseñas no coinciden');
+          showAlert('Error', 'Las contraseñas no coinciden');
           setFormLoading(false);
           return;
         }
@@ -92,10 +93,10 @@ export default function ProfileScreen() {
           }
         }
 
-        Alert.alert('Éxito', 'Revisa tu email para confirmar tu cuenta si es necesario.');
+        showAlert('Éxito', 'Revisa tu email para confirmar tu cuenta si es necesario.');
       }
     } catch (error: any) {
-      Alert.alert('Error de autenticación', error.message);
+      showAlert('Error de autenticación', error.message);
     } finally {
       setFormLoading(false);
     }
@@ -114,13 +115,13 @@ export default function ProfileScreen() {
     const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
       redirectTo,
     });
-    if (error) Alert.alert('Error', error.message);
-    else Alert.alert('Email enviado', 'Revisa tu correo para restablecer la contraseña.');
+    if (error) showAlert('Error', error.message);
+    else showAlert('Email enviado', 'Revisa tu correo para restablecer la contraseña.');
   };
 
   const handleForgotPassword = async () => {
     if (!forgotEmail) {
-      Alert.alert('Error', 'Por favor ingresa tu email');
+      showAlert('Error', 'Por favor ingresa tu email');
       return;
     }
 
@@ -134,13 +135,13 @@ export default function ProfileScreen() {
 
       if (error) throw error;
 
-      Alert.alert(
+      showAlert(
         'Email enviado',
         'Revisa tu correo para restablecer la contraseña.',
         [{ text: 'OK', onPress: () => { setShowForgotModal(false); setForgotEmail(''); } }]
       );
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'No se pudo enviar el correo de recuperación.');
+      showAlert('Error', error.message || 'No se pudo enviar el correo de recuperación.');
     } finally {
       setLoadingForgot(false);
     }
@@ -161,7 +162,7 @@ export default function ProfileScreen() {
       if (data?.error) throw new Error(data.error);
       if (data?.init_point) await Linking.openURL(data.init_point);
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      showAlert('Error', error.message);
     } finally {
       setLoadingPago(false);
     }

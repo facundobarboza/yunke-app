@@ -1,12 +1,13 @@
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { yunke } from '../constants/Colors';
 import { useTheme } from '@/src/hooks/useTheme';
 import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { supabase } from '../src/supabase';
+import { showAlert } from '@/src/lib/ui/showAlert';
 
 /**
  * Parse query params and fragment from a deep link URL natively.
@@ -174,7 +175,7 @@ export default function ResetPasswordScreen() {
         } else {
           // Supabase link errors are technical English messages (otp_expired,
           // invalid flow state, ...); the user only needs to request a new link.
-          Alert.alert('Error', 'El enlace de recuperación no es válido o ha expirado. Por favor solicitá uno nuevo.');
+          showAlert('Error', 'El enlace de recuperación no es válido o ha expirado. Por favor solicitá uno nuevo.');
         }
     } finally {
       setChecking(false);
@@ -258,17 +259,17 @@ export default function ResetPasswordScreen() {
 
   const handleResetPassword = async () => {
     if (!password || !confirmPassword) {
-      Alert.alert('Error', 'Por favor completa ambos campos.');
+      showAlert('Error', 'Por favor completa ambos campos.');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Las contraseñas no coinciden.');
+      showAlert('Error', 'Las contraseñas no coinciden.');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'La contraseña debe tener al menos 6 caracteres.');
+      showAlert('Error', 'La contraseña debe tener al menos 6 caracteres.');
       return;
     }
 
@@ -280,7 +281,7 @@ export default function ResetPasswordScreen() {
 
       if (error) throw error;
 
-      Alert.alert(
+      showAlert(
         'Éxito',
         'Tu contraseña ha sido actualizada correctamente.',
         [
@@ -291,7 +292,7 @@ export default function ResetPasswordScreen() {
         ]
       );
     } catch (error: any) {
-      Alert.alert('Error', translateAuthError(error.message || 'No se pudo actualizar la contraseña.'));
+      showAlert('Error', translateAuthError(error.message || 'No se pudo actualizar la contraseña.'));
     } finally {
       setLoading(false);
     }

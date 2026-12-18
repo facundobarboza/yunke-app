@@ -4,14 +4,14 @@ import type { ThemePalette } from '@/constants/Colors';
 import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { decode } from 'base64-arraybuffer';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../src/supabase';
+import { readFileAsArrayBuffer } from '@/src/lib/files/readFileAsArrayBuffer';
+import { showAlert } from '@/src/lib/ui/showAlert';
 
 export default function EditProfileScreen() {
   const styles = useThemedStyles(createStyles);
@@ -57,7 +57,7 @@ export default function EditProfileScreen() {
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') { Alert.alert('Permiso denegado', 'Necesitamos acceso a tu galería para cambiar la foto.'); return; }
+    if (status !== 'granted') { showAlert('Permiso denegado', 'Necesitamos acceso a tu galería para cambiar la foto.'); return; }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
@@ -70,7 +70,7 @@ export default function EditProfileScreen() {
   const handleSave = async () => {
     if (!session?.user?.id) return;
     if (!nombre || !apellido) {
-      Alert.alert('Error', 'Nombre y apellido son obligatorios');
+      showAlert('Error', 'Nombre y apellido son obligatorios');
       return;
     }
     setSaving(true);
@@ -80,14 +80,13 @@ export default function EditProfileScreen() {
     if (imageUri && !imageUri.startsWith('http')) {
       try {
         const fileName = `avatar-${session.user.id}.jpg`;
-        const base64 = await FileSystem.readAsStringAsync(imageUri, { encoding: FileSystem.EncodingType.Base64 });
-        const arrayBuffer = decode(base64);
+        const arrayBuffer = await readFileAsArrayBuffer(imageUri);
         const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
         if (uploadError) throw uploadError;
         const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
         newAvatarUrl = publicUrlData.publicUrl;
       } catch (e: any) {
-        Alert.alert('Error', 'No se pudo subir la imagen: ' + e.message);
+        showAlert('Error', 'No se pudo subir la imagen: ' + e.message);
         setSaving(false);
         return;
       }
@@ -98,8 +97,8 @@ export default function EditProfileScreen() {
       .update({ nombre, apellido, telefono, dni, avatar_url: newAvatarUrl })
       .eq('id', session.user.id);
 
-    if (error) Alert.alert('Error', 'No se pudieron guardar los cambios.');
-    else Alert.alert('Guardado', 'Tus datos se actualizaron correctamente.');
+    if (error) showAlert('Error', 'No se pudieron guardar los cambios.');
+    else showAlert('Guardado', 'Tus datos se actualizaron correctamente.');
 
     setSaving(false);
   };
