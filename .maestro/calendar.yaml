@@ -1,0 +1,16 @@
+appId: com.yunke.app
+name: Calendar shows its header and both tabs
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+- tapOn:
+    id: "tab-calendar"
+# The subtitle catches the RN 0.88 header regression that hid the title block
+- assertVisible: "Próximos partidos y resultados"
+# Text matching ignores case, so ".*Resultados" would also match the subtitle
+- assertVisible:
+    id: "filter-proximos"
+- tapOn:
+    id: "filter-resultados"
+- assertVisible: "Yunke FC"

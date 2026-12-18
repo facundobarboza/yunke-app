@@ -52,6 +52,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          tabBarButtonTestID: 'tab-home',
           title: 'Inicio',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={26} color={color as string} />
@@ -61,6 +62,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
+          tabBarButtonTestID: 'tab-calendar',
           title: 'Calendario',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="calendar" size={26} color={color as string} />
@@ -70,6 +72,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
+          tabBarButtonTestID: 'tab-profile',
           title: 'Perfil',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-circle" size={26} color={color as string} />

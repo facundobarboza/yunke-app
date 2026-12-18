@@ -1,0 +1,28 @@
+# Opens the development build connected to the local Metro server.
+# The dev client uses a different URL scheme on each platform. The flags hide
+# the dev tools bubble (its window swallows taps along the top of the screen)
+# and the first-launch dev menu.
+appId: com.yunke.app
+env:
+  METRO_PORT: "8082"
+---
+- stopApp
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: com.yunke.app://?__expo_url=http%3A%2F%2Flocalhost%3A${METRO_PORT}&__expo_disable_fab=1&__expo_disable_onboarding=1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink: exp+yunke-app://?__expo_url=http%3A%2F%2Flocalhost%3A${METRO_PORT}&__expo_disable_fab=1&__expo_disable_onboarding=1
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 90000
+# The dev client restores the last screen, so always start from the home route
+- openLink: yunkeapp://
+- extendedWaitUntil:
+    visible: "Nuestros Sponsors"
+    timeout: 30000

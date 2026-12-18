@@ -1,0 +1,25 @@
+appId: com.yunke.app
+name: A team opens its roster and a player's profile
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+- scrollUntilVisible:
+    element:
+      id: "team-card"
+    direction: DOWN
+    # Android reports cards under the tab bar as visible; center before tapping
+    centerElement: true
+- tapOn:
+    id: "team-card"
+    index: 0
+- assertVisible: "Plantel"
+- assertVisible: "Conocé a nuestros jugadores"
+- tapOn:
+    id: "player-card"
+    index: 0
+# The category was missing on the player screen before the query alias fix
+- assertVisible:
+    id: "player-category"
+- tapOn: ".*Volver"
+- assertVisible: "Conocé a nuestros jugadores"

@@ -151,8 +151,9 @@ export default function CalendarScreen() {
 
       {/* Selector de filtro */}
       <View style={styles.filterContainer}>
-        <Pressable 
-          style={[styles.filterPill, filtro === 'proximos' && styles.filterPillActive]} 
+        <Pressable
+          testID="filter-proximos"
+          style={[styles.filterPill, filtro === 'proximos' && styles.filterPillActive]}
           onPress={() => setFiltro('proximos')}
         >
           <Ionicons name="calendar-outline" size={16} color={filtro === 'proximos' ? yunke.white : colors.textSecondary} />
@@ -160,8 +161,9 @@ export default function CalendarScreen() {
             Próximos
           </Text>
         </Pressable>
-        <Pressable 
-          style={[styles.filterPill, filtro === 'resultados' && styles.filterPillActive]} 
+        <Pressable
+          testID="filter-resultados"
+          style={[styles.filterPill, filtro === 'resultados' && styles.filterPillActive]}
           onPress={() => setFiltro('resultados')}
         >
           <Ionicons name="trophy-outline" size={16} color={filtro === 'resultados' ? yunke.white : colors.textSecondary} />

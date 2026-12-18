@@ -54,9 +54,11 @@ export default function PlayerDetailScreen() {
         colors={yunke.gradientHeader}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.header}
+        // The safe-area padding lives on the header so the back button's touch
+        // area doesn't extend under the status bar
+        style={[styles.header, { paddingTop: insets.top }]}
       >
-        <Pressable style={[styles.backButton, { paddingTop: insets.top }]} onPress={() => router.back()}>
+        <Pressable style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color={yunke.white} />
           <Text style={styles.backText}>Volver</Text>
         </Pressable>
@@ -80,7 +82,7 @@ export default function PlayerDetailScreen() {
           <Text style={styles.playerName}>{jugador.nombre} {jugador.apellido || ''}</Text>
           
           <View style={styles.positionContainer}>
-            <Text style={styles.playerCategory}>{jugador.categoria?.nombre}</Text>
+            <Text testID="player-category" style={styles.playerCategory}>{jugador.categoria?.nombre}</Text>
           </View>
           
           {!!jugador.instagram && (

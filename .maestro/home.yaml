@@ -1,0 +1,12 @@
+appId: com.yunke.app
+name: Home shows the club sections
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+- assertVisible: "YUNKE"
+- assertVisible: "FÚTBOL CLUB"
+- assertVisible: "Próximos Partidos"
+- scrollUntilVisible:
+    element: "Nuestros Equipos"
+    direction: DOWN

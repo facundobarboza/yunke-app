@@ -56,8 +56,9 @@ export default function TeamScreen() {
 
   const renderJugador = ({ item, index }: { item: Jugador; index: number }) => (
     <FadeInUp delay={index * 60}>
-      <Pressable 
-        style={styles.playerCard} 
+      <Pressable
+        testID="player-card"
+        style={styles.playerCard}
         onPress={() => router.push(`/player/${item.id}`)}
       >
         <View style={styles.playerPhotoContainer}>

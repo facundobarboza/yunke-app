@@ -279,6 +279,7 @@ export default function HomeScreen() {
               return (
                 <FadeInUp key={cat.id} delay={index * 80}>
                   <Pressable
+                    testID="team-card"
                     style={styles.categoryCard}
                     onPress={() => router.push({ pathname: '/team', params: { categoria: cat.id } })}
                   >
