@@ -27,7 +27,7 @@ export function WebNavbar() {
   const accountLabel = isAuthenticated ? 'Mi perfil' : 'Ingresar';
 
   return (
-    <View style={styles.bar} accessibilityRole="header">
+    <View style={styles.bar} role="navigation" aria-label="Principal">
       <WebContainer style={styles.row}>
         <Link href="/" asChild>
           <Pressable style={styles.brand} accessibilityLabel="Yunke FC, inicio">
