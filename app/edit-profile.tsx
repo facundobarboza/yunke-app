@@ -8,6 +8,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { WebPage } from '@/src/components/web/WebPage';
+import { WebPageHeader } from '@/src/components/web/WebPageHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../src/supabase';
 import { readFileAsArrayBuffer } from '@/src/lib/files/readFileAsArrayBuffer';
@@ -107,6 +109,126 @@ export default function EditProfileScreen() {
     return <View style={styles.center}><ActivityIndicator size="large" color={colors.primaryLight} /></View>;
   }
 
+  const formBody = (
+    <>
+      {/* Avatar */}
+      <View style={styles.avatarSection}>
+        <Pressable onPress={pickImage} style={styles.avatarContainer}>
+          {imageUri || avatarUrl ? (
+            <Image source={{ uri: imageUri || avatarUrl! }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{profile?.nombre?.charAt(0) || 'U'}</Text>
+            </View>
+          )}
+          <View style={styles.avatarEditBadge}>
+            <Ionicons name="camera" size={14} color={yunke.white} />
+          </View>
+        </Pressable>
+        <Text style={styles.avatarHint}>Tocá para cambiar la foto</Text>
+        <Text style={styles.avatarName}>{profile?.nombre} {profile?.apellido}</Text>
+        <Text style={styles.avatarEmail}>{session?.user?.email}</Text>
+      </View>
+
+      {/* Campos */}
+      <Text style={styles.sectionTitle}>INFORMACIÓN PERSONAL</Text>
+
+      {/* Nombre - editable */}
+      <View style={styles.fieldCard}>
+        <View style={styles.fieldHeader}>
+          <Ionicons name="person-outline" size={16} color={colors.primaryLight} />
+          <Text style={styles.fieldLabel}>Nombre</Text>
+        </View>
+        <TextInput
+          style={styles.fieldInput}
+          placeholder="Tu nombre"
+          placeholderTextColor={colors.textTertiary}
+          value={nombre}
+          onChangeText={setNombre}
+        />
+      </View>
+
+      {/* Apellido - editable */}
+      <View style={styles.fieldCard}>
+        <View style={styles.fieldHeader}>
+          <Ionicons name="person-outline" size={16} color={colors.primaryLight} />
+          <Text style={styles.fieldLabel}>Apellido</Text>
+        </View>
+        <TextInput
+          style={styles.fieldInput}
+          placeholder="Tu apellido"
+          placeholderTextColor={colors.textTertiary}
+          value={apellido}
+          onChangeText={setApellido}
+        />
+      </View>
+
+      {/* Email - solo lectura */}
+      <View style={styles.fieldCard}>
+        <View style={styles.fieldHeader}>
+          <Ionicons name="mail-outline" size={16} color={colors.primaryLight} />
+          <Text style={styles.fieldLabel}>Email</Text>
+        </View>
+        <Text style={styles.fieldValue}>{session?.user?.email}</Text>
+      </View>
+
+      {/* DNI - editable */}
+      <View style={styles.fieldCard}>
+        <View style={styles.fieldHeader}>
+          <Ionicons name="card-outline" size={16} color={colors.primaryLight} />
+          <Text style={styles.fieldLabel}>DNI</Text>
+        </View>
+        <TextInput
+          style={styles.fieldInput}
+          placeholder="Tu DNI"
+          placeholderTextColor={colors.textTertiary}
+          value={dni}
+          onChangeText={setDni}
+          keyboardType="numeric"
+          maxLength={8}
+        />
+      </View>
+
+      {/* Teléfono - editable */}
+      <View style={styles.fieldCard}>
+        <View style={styles.fieldHeader}>
+          <Ionicons name="call-outline" size={16} color={colors.primaryLight} />
+          <Text style={styles.fieldLabel}>Teléfono</Text>
+        </View>
+        <TextInput
+          style={styles.fieldInput}
+          placeholder="Tu teléfono"
+          placeholderTextColor={colors.textTertiary}
+          value={telefono}
+          onChangeText={setTelefono}
+          keyboardType="phone-pad"
+        />
+      </View>
+
+      <Pressable style={styles.saveButton} onPress={handleSave} disabled={saving}>
+        {saving ? <ActivityIndicator color={yunke.white} /> : (
+          <>
+            <Ionicons name="checkmark-circle-outline" size={18} color={yunke.white} />
+            <Text style={styles.saveButtonText}>Guardar Cambios</Text>
+          </>
+        )}
+      </Pressable>
+    </>
+  );
+
+  // Web: the site's page frame replaces the phone header
+  if (Platform.OS === 'web') {
+    return (
+      <WebPage
+        narrow
+        header={<WebPageHeader back={{ label: 'Mi perfil', href: '/profile' }} eyebrow="MI CUENTA" title="Datos personales" />}
+      >
+        {/* The form sections carry their own side margins for phones; the web column already has a gutter */}
+        <View style={styles.webBleed}>{formBody}</View>
+      </WebPage>
+    );
+  }
+
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
@@ -119,109 +241,7 @@ export default function EditProfileScreen() {
             onBack={() => router.back()}
           />
 
-          {/* Avatar */}
-          <View style={styles.avatarSection}>
-            <Pressable onPress={pickImage} style={styles.avatarContainer}>
-              {imageUri || avatarUrl ? (
-                <Image source={{ uri: imageUri || avatarUrl! }} style={styles.avatarImage} />
-              ) : (
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{profile?.nombre?.charAt(0) || 'U'}</Text>
-                </View>
-              )}
-              <View style={styles.avatarEditBadge}>
-                <Ionicons name="camera" size={14} color={yunke.white} />
-              </View>
-            </Pressable>
-            <Text style={styles.avatarHint}>Tocá para cambiar la foto</Text>
-            <Text style={styles.avatarName}>{profile?.nombre} {profile?.apellido}</Text>
-            <Text style={styles.avatarEmail}>{session?.user?.email}</Text>
-          </View>
-
-          {/* Campos */}
-          <Text style={styles.sectionTitle}>INFORMACIÓN PERSONAL</Text>
-
-          {/* Nombre - editable */}
-          <View style={styles.fieldCard}>
-            <View style={styles.fieldHeader}>
-              <Ionicons name="person-outline" size={16} color={colors.primaryLight} />
-              <Text style={styles.fieldLabel}>Nombre</Text>
-            </View>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Tu nombre"
-              placeholderTextColor={colors.textTertiary}
-              value={nombre}
-              onChangeText={setNombre}
-            />
-          </View>
-
-          {/* Apellido - editable */}
-          <View style={styles.fieldCard}>
-            <View style={styles.fieldHeader}>
-              <Ionicons name="person-outline" size={16} color={colors.primaryLight} />
-              <Text style={styles.fieldLabel}>Apellido</Text>
-            </View>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Tu apellido"
-              placeholderTextColor={colors.textTertiary}
-              value={apellido}
-              onChangeText={setApellido}
-            />
-          </View>
-
-          {/* Email - solo lectura */}
-          <View style={styles.fieldCard}>
-            <View style={styles.fieldHeader}>
-              <Ionicons name="mail-outline" size={16} color={colors.primaryLight} />
-              <Text style={styles.fieldLabel}>Email</Text>
-            </View>
-            <Text style={styles.fieldValue}>{session?.user?.email}</Text>
-          </View>
-
-          {/* DNI - editable */}
-          <View style={styles.fieldCard}>
-            <View style={styles.fieldHeader}>
-              <Ionicons name="card-outline" size={16} color={colors.primaryLight} />
-              <Text style={styles.fieldLabel}>DNI</Text>
-            </View>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Tu DNI"
-              placeholderTextColor={colors.textTertiary}
-              value={dni}
-              onChangeText={setDni}
-              keyboardType="numeric"
-              maxLength={8}
-            />
-          </View>
-
-          {/* Teléfono - editable */}
-          <View style={styles.fieldCard}>
-            <View style={styles.fieldHeader}>
-              <Ionicons name="call-outline" size={16} color={colors.primaryLight} />
-              <Text style={styles.fieldLabel}>Teléfono</Text>
-            </View>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Tu teléfono"
-              placeholderTextColor={colors.textTertiary}
-              value={telefono}
-              onChangeText={setTelefono}
-              keyboardType="phone-pad"
-            />
-          </View>
-
-          <Pressable style={styles.saveButton} onPress={handleSave} disabled={saving}>
-            {saving ? <ActivityIndicator color={yunke.white} /> : (
-              <>
-                <Ionicons name="checkmark-circle-outline" size={18} color={yunke.white} />
-                <Text style={styles.saveButtonText}>Guardar Cambios</Text>
-              </>
-            )}
-          </Pressable>
-
+          {formBody}
         </ScrollView>
       </KeyboardAvoidingView>
     </>
@@ -230,6 +250,7 @@ export default function EditProfileScreen() {
 
 const createStyles = (theme: ThemePalette) =>
   StyleSheet.create({
+  webBleed: { marginHorizontal: -24 },
   container: { flex: 1, backgroundColor: theme.surface },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.surface },
 

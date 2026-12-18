@@ -5,6 +5,8 @@ import { useThemedStyles } from '@/src/hooks/useThemedStyles';
 import { Ionicons } from '@expo/vector-icons';
 import * as ExpoLinking from 'expo-linking';
 import { LinearGradient } from 'expo-linear-gradient';
+import { WebPage } from '@/src/components/web/WebPage';
+import { WebPageHeader } from '@/src/components/web/WebPageHeader';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -183,6 +185,133 @@ export default function ProfileScreen() {
   // UI: LOGIN / REGISTRO
   // =================================================================
   if (!isAuthenticated) {
+    const authForm = (
+      <>
+            <View style={styles.inputGroup}>
+              {!isLogin && (
+                <>
+                  <View style={styles.inputRow}>
+                    <Ionicons name="person-outline" size={18} color={colors.textSecondary} />
+                    <TextInput style={styles.inputWithIcon} placeholder="Nombre" placeholderTextColor={colors.textSecondary} value={nombre} onChangeText={setNombre} />
+                  </View>
+                  <View style={styles.inputDivider} />
+                  <View style={styles.inputRow}>
+                    <Ionicons name="person-outline" size={18} color={colors.textSecondary} />
+                    <TextInput style={styles.inputWithIcon} placeholder="Apellido" placeholderTextColor={colors.textSecondary} value={apellido} onChangeText={setApellido} />
+                  </View>
+                  <View style={styles.inputDivider} />
+                  <View style={styles.inputRow}>
+                    <Ionicons name="call-outline" size={18} color={colors.textSecondary} />
+                    <TextInput style={styles.inputWithIcon} placeholder="Teléfono" placeholderTextColor={colors.textSecondary} value={telefono} onChangeText={setTelefono} keyboardType="phone-pad" />
+                  </View>
+                  <View style={styles.inputDivider} />
+                  <View style={styles.inputRow}>
+                    <Ionicons name="card-outline" size={18} color={colors.textSecondary} />
+                    <TextInput style={styles.inputWithIcon} placeholder="DNI" placeholderTextColor={colors.textSecondary} value={dni} onChangeText={setDni} keyboardType="numeric" maxLength={8} />
+                  </View>
+                  <View style={styles.inputDivider} />
+                </>
+              )}
+              <View style={styles.inputRow}>
+                <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
+                <TextInput style={styles.inputWithIcon} placeholder="Email" placeholderTextColor={colors.textSecondary} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+              </View>
+              <View style={styles.inputDivider} />
+              <View style={styles.inputRow}>
+                <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
+                <TextInput style={styles.inputWithIcon} placeholder="Contraseña" placeholderTextColor={colors.textSecondary} value={password} onChangeText={setPassword} secureTextEntry />
+              </View>
+              {!isLogin && (
+                <>
+                  <View style={styles.inputDivider} />
+                  <View style={styles.inputRow}>
+                    <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
+                    <TextInput style={styles.inputWithIcon} placeholder="Repetir contraseña" placeholderTextColor={colors.textSecondary} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+                  </View>
+                </>
+              )}
+            </View>
+
+            <Pressable style={styles.primaryButton} onPress={handleAuth} disabled={formLoading}>
+              {formLoading ? <ActivityIndicator color={yunke.white} /> : <Text style={styles.primaryButtonText}>{isLogin ? 'Entrar' : 'Registrarme'}</Text>}
+            </Pressable>
+
+            {isLogin && (
+              <Pressable style={styles.forgotButton} onPress={() => setShowForgotModal(true)}>
+                <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+              </Pressable>
+            )}
+
+            <Pressable style={styles.switchButton} onPress={() => setIsLogin(!isLogin)}>
+              <Text style={styles.switchText}>{isLogin ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Inicia sesión'}</Text>
+            </Pressable>
+      </>
+    );
+
+    // Modal de "Olvidé mi contraseña"
+    const forgotModal = (
+        <Modal
+          visible={showForgotModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowForgotModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Recuperar Contraseña</Text>
+              <Text style={styles.modalSubtitle}>Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña</Text>
+            
+              <View style={styles.modalInputRow}>
+                <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
+                <TextInput 
+                  style={styles.modalInput} 
+                  placeholder="Tu email" 
+                  placeholderTextColor={colors.textSecondary} 
+                  value={forgotEmail} 
+                  onChangeText={setForgotEmail} 
+                  autoCapitalize="none" 
+                  keyboardType="email-address"
+                  autoFocus
+                />
+              </View>
+
+              <Pressable style={styles.modalButton} onPress={handleForgotPassword} disabled={loadingForgot}>
+                {loadingForgot ? (
+                  <ActivityIndicator color={yunke.white} />
+                ) : (
+                  <Text style={styles.modalButtonText}>Enviar enlace</Text>
+                )}
+              </Pressable>
+
+              <Pressable style={styles.modalCancelButton} onPress={() => { setShowForgotModal(false); setForgotEmail(''); }}>
+                <Text style={styles.modalCancelText}>Cancelar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+    );
+
+    // Web: same form inside the site's page frame
+    if (Platform.OS === 'web') {
+      return (
+        <>
+          <WebPage
+            narrow
+            header={
+              <WebPageHeader
+                eyebrow="MI CUENTA"
+                title={isLogin ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}
+                subtitle="Accedé a tu carnet digital de socio y a tus datos personales."
+              />
+            }
+          >
+            <View style={styles.webAuthCard}>{authForm}</View>
+          </WebPage>
+          {forgotModal}
+        </>
+      );
+    }
+
     return (
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -207,107 +336,11 @@ export default function ProfileScreen() {
           <Text style={styles.title}>Bienvenido</Text>
           <Text style={styles.subtitle}>{isLogin ? 'Inicie sesión' : 'Cree su cuenta'}</Text>
 
-          <View style={styles.inputGroup}>
-            {!isLogin && (
-              <>
-                <View style={styles.inputRow}>
-                  <Ionicons name="person-outline" size={18} color={colors.textSecondary} />
-                  <TextInput style={styles.inputWithIcon} placeholder="Nombre" placeholderTextColor={colors.textSecondary} value={nombre} onChangeText={setNombre} />
-                </View>
-                <View style={styles.inputDivider} />
-                <View style={styles.inputRow}>
-                  <Ionicons name="person-outline" size={18} color={colors.textSecondary} />
-                  <TextInput style={styles.inputWithIcon} placeholder="Apellido" placeholderTextColor={colors.textSecondary} value={apellido} onChangeText={setApellido} />
-                </View>
-                <View style={styles.inputDivider} />
-                <View style={styles.inputRow}>
-                  <Ionicons name="call-outline" size={18} color={colors.textSecondary} />
-                  <TextInput style={styles.inputWithIcon} placeholder="Teléfono" placeholderTextColor={colors.textSecondary} value={telefono} onChangeText={setTelefono} keyboardType="phone-pad" />
-                </View>
-                <View style={styles.inputDivider} />
-                <View style={styles.inputRow}>
-                  <Ionicons name="card-outline" size={18} color={colors.textSecondary} />
-                  <TextInput style={styles.inputWithIcon} placeholder="DNI" placeholderTextColor={colors.textSecondary} value={dni} onChangeText={setDni} keyboardType="numeric" maxLength={8} />
-                </View>
-                <View style={styles.inputDivider} />
-              </>
-            )}
-            <View style={styles.inputRow}>
-              <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
-              <TextInput style={styles.inputWithIcon} placeholder="Email" placeholderTextColor={colors.textSecondary} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-            </View>
-            <View style={styles.inputDivider} />
-            <View style={styles.inputRow}>
-              <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
-              <TextInput style={styles.inputWithIcon} placeholder="Contraseña" placeholderTextColor={colors.textSecondary} value={password} onChangeText={setPassword} secureTextEntry />
-            </View>
-            {!isLogin && (
-              <>
-                <View style={styles.inputDivider} />
-                <View style={styles.inputRow}>
-                  <Ionicons name="lock-closed-outline" size={18} color={colors.textSecondary} />
-                  <TextInput style={styles.inputWithIcon} placeholder="Repetir contraseña" placeholderTextColor={colors.textSecondary} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
-                </View>
-              </>
-            )}
-          </View>
-
-          <Pressable style={styles.primaryButton} onPress={handleAuth} disabled={formLoading}>
-            {formLoading ? <ActivityIndicator color={yunke.white} /> : <Text style={styles.primaryButtonText}>{isLogin ? 'Entrar' : 'Registrarme'}</Text>}
-          </Pressable>
-
-          {isLogin && (
-            <Pressable style={styles.forgotButton} onPress={() => setShowForgotModal(true)}>
-              <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
-            </Pressable>
-          )}
-
-          <Pressable style={styles.switchButton} onPress={() => setIsLogin(!isLogin)}>
-            <Text style={styles.switchText}>{isLogin ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Inicia sesión'}</Text>
-          </Pressable>
+          {authForm}
         </View>
       </ScrollView>
 
-      {/* Modal de "Olvidé mi contraseña" */}
-      <Modal
-        visible={showForgotModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowForgotModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Recuperar Contraseña</Text>
-            <Text style={styles.modalSubtitle}>Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña</Text>
-            
-            <View style={styles.modalInputRow}>
-              <Ionicons name="mail-outline" size={18} color={colors.textSecondary} />
-              <TextInput 
-                style={styles.modalInput} 
-                placeholder="Tu email" 
-                placeholderTextColor={colors.textSecondary} 
-                value={forgotEmail} 
-                onChangeText={setForgotEmail} 
-                autoCapitalize="none" 
-                keyboardType="email-address"
-                autoFocus
-              />
-            </View>
-
-            <Pressable style={styles.modalButton} onPress={handleForgotPassword} disabled={loadingForgot}>
-              {loadingForgot ? (
-                <ActivityIndicator color={yunke.white} />
-              ) : (
-                <Text style={styles.modalButtonText}>Enviar enlace</Text>
-              )}
-            </Pressable>
-
-            <Pressable style={styles.modalCancelButton} onPress={() => { setShowForgotModal(false); setForgotEmail(''); }}>
-              <Text style={styles.modalCancelText}>Cancelar</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      {forgotModal}
       </KeyboardAvoidingView>
     );
   }
@@ -315,6 +348,229 @@ export default function ProfileScreen() {
   // =================================================================
   // UI: PERFIL LOGUEADO
   // =================================================================
+  const profileBody = (
+    <>
+      
+        {/* BANNER: SOCIO O NO SOCIO */}
+        {profile?.is_socio ? (
+          // CARNET DIGITAL (SI ES SOCIO) - Siempre visible si es socio
+          <View style={styles.card}>
+            <LinearGradient
+              colors={yunke.gradientHeader}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.cardGradient}
+            >
+              {/* Franja dorada superior */}
+              <View style={styles.cardGoldBar} />
+
+              <View style={styles.cardHeader}>
+                <View>
+                  <Text style={styles.cardClubName}>CLUB YUNKE</Text>
+                  <Text style={styles.cardClubSub}>Carnet digital de socio</Text>
+                </View>
+                <View style={styles.cardCrest}>
+                  <Ionicons name="star" size={22} color={yunke.gold} />
+                </View>
+              </View>
+
+              <View style={styles.cardBody}>
+                <Text style={styles.cardName}>{profile?.nombre || 'Sin nombre'} {profile?.apellido || ''}</Text>
+                <Text style={styles.cardDni}>DNI {profile?.dni || 'No registrado'}</Text>
+              </View>
+
+              <View style={styles.cardFooter}>
+                <Text style={styles.cardStatusLabel}>ESTADO</Text>
+                <View style={styles.statusBadge}>
+                  <Ionicons name="checkmark-circle" size={13} color={yunke.dark} />
+                  <Text style={styles.statusText}>SOCIO ACTIVO</Text>
+                </View>
+              </View>
+            </LinearGradient>
+          </View>
+        ) : showMembershipBanner ? (
+          // BANNER HACERSE SOCIO (SI NO ES SOCIO Y FLAG ESTÁ HABILITADO)
+          <View style={styles.bannerCard}>
+            <LinearGradient
+              colors={yunke.gradientRed}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.bannerGradient}
+            >
+              <Ionicons name="star" size={36} color={yunke.white} style={{ marginBottom: 12 }} />
+              <Text style={styles.bannerTitle}>¡Aún no eres socio!</Text>
+              <Text style={styles.bannerText}>Hazte socio del Club Yunke para disfrutar de beneficios, apoyar al club y obtener tu carnet digital.</Text>
+              <Pressable style={styles.payButton} onPress={handlePagarCuota} disabled={loadingPago}>
+                {loadingPago ? <ActivityIndicator color={yunke.white} /> : <Text style={styles.payButtonText}>Pagar Cuota Anual</Text>}
+              </Pressable>
+            </LinearGradient>
+          </View>
+        ) : null}
+
+        {/* APARIENCIA: 3-state theme toggle (system -> light -> dark -> system) */}
+        <Text style={styles.sectionTitle}>APARIENCIA</Text>
+        <Pressable
+          style={styles.menuRow}
+          onPress={() => setMode(mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system')}
+        >
+          <View style={styles.menuIconContainer}>
+            <Ionicons
+              name={mode === 'system' ? 'contrast-outline' : mode === 'light' ? 'sunny-outline' : 'moon-outline'}
+              size={18}
+              color={colors.primaryLight}
+            />
+          </View>
+          <View style={styles.menuTextContainer}>
+            <Text style={styles.menuText}>Tema</Text>
+            <Text style={styles.menuSubtext}>
+              {mode === 'system' ? 'Automático (sistema)' : mode === 'light' ? 'Claro' : 'Oscuro'}
+            </Text>
+          </View>
+          <Ionicons name="sync-outline" size={18} color={colors.textTertiary} />
+        </Pressable>
+
+        {/* DATOS PERSONALES */}
+        <Text style={styles.sectionTitle}>CUENTA</Text>
+        <Pressable style={styles.menuRow} onPress={() => router.push('/edit-profile')}>
+          <View style={styles.menuIconContainer}>
+            <Ionicons name="person-outline" size={18} color={colors.primaryLight} />
+          </View>
+          <View style={styles.menuTextContainer}>
+            <Text style={styles.menuText}>Datos Personales</Text>
+            <Text style={styles.menuSubtext}>{profile?.nombre || 'Sin nombre'} {profile?.apellido || ''}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+        </Pressable>
+
+        {/* SEGURIDAD */}
+        <Text style={styles.sectionTitle}>SEGURIDAD</Text>
+        <Pressable style={styles.menuRow} onPress={handleResetPassword}>
+          <View style={styles.menuIconContainer}>
+            <Ionicons name="lock-closed-outline" size={18} color={colors.primaryLight} />
+          </View>
+          <Text style={styles.menuText}>Restablecer contraseña</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+        </Pressable>
+
+        {/* Admin tools are mobile-only for now: on web, admins only see a note */}
+        {isAdmin && Platform.OS === 'web' && (
+          <View>
+            <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
+            <View style={styles.menuRow}>
+              <View style={styles.menuIconContainer}>
+                <Ionicons name="phone-portrait-outline" size={18} color={colors.primaryLight} />
+              </View>
+              <Text style={styles.menuText}>La administración está disponible en la app móvil.</Text>
+            </View>
+          </View>
+        )}
+
+        {/* MENÚ DE ADMINISTRACIÓN (Solo visible si tiene permiso ver_admin) */}
+        {isAdmin && Platform.OS !== 'web' && (
+          <View>
+            <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
+          
+            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/players')}>
+              <View style={[styles.menuIconContainer, styles.menuIconRed]}>
+                <Ionicons name="people-outline" size={18} color={yunke.red} />
+              </View>
+              <Text style={styles.menuText}>Gestionar Plantilla</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+
+            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/matches')}>
+              <View style={[styles.menuIconContainer, styles.menuIconRed]}>
+                <Ionicons name="calendar-outline" size={18} color={yunke.red} />
+              </View>
+              <Text style={styles.menuText}>Gestionar Partidos</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+
+            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/sponsors')}>
+              <View style={[styles.menuIconContainer, styles.menuIconRed]}>
+                <Ionicons name="business-outline" size={18} color={yunke.red} />
+              </View>
+              <Text style={styles.menuText}>Gestionar Sponsors</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+
+            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/benefits')}>
+              <View style={[styles.menuIconContainer, styles.menuIconGold]}>
+                <Ionicons name="gift-outline" size={18} color={yunke.gold} />
+              </View>
+              <Text style={styles.menuText}>Gestionar Beneficios</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+
+            {canTakeAttendance && (
+              <Pressable style={styles.menuRow} onPress={() => router.push('/attendance')}>
+                <View style={[styles.menuIconContainer, styles.menuIconRed]}>
+                  <Ionicons name="clipboard-outline" size={18} color={yunke.red} />
+                </View>
+                <Text style={styles.menuText}>Tomar Asistencia</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              </Pressable>
+            )}
+
+            {canManageRoles && (
+              <Pressable style={styles.menuRow} onPress={() => router.push('/admin/roles')}>
+                <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
+                  <Ionicons name="shield-checkmark-outline" size={18} color={colors.primaryLight} />
+                </View>
+                <Text style={styles.menuText}>Gestionar Roles</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              </Pressable>
+            )}
+
+            {canManagePermissions && (
+              <Pressable style={styles.menuRow} onPress={() => router.push('/admin/permissions')}>
+                <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
+                  <Ionicons name="key-outline" size={18} color={colors.primaryLight} />
+                </View>
+                <Text style={styles.menuText}>Gestionar Permisos</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              </Pressable>
+            )}
+
+            {canManageRoles && (
+              <Pressable style={styles.menuRow} onPress={() => router.push('/admin/users')}>
+                <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
+                  <Ionicons name="people-circle-outline" size={18} color={colors.primaryLight} />
+                </View>
+                <Text style={styles.menuText}>Gestionar Usuarios</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* CERRAR SESIÓN */}
+        <Pressable style={styles.signOutButton} onPress={handleSignOut}>
+          <Ionicons name="log-out-outline" size={18} color={yunke.red} />
+          <Text style={styles.signOutText}>Cerrar Sesión</Text>
+        </Pressable>
+    </>
+  );
+
+  // Web: the site's page frame replaces the phone header
+  if (Platform.OS === 'web') {
+    return (
+      <WebPage
+        narrow
+        header={
+          <WebPageHeader
+            eyebrow="MI CUENTA"
+            title={`${profile?.nombre || 'Sin nombre'} ${profile?.apellido || ''}`.trim()}
+            subtitle={user?.email ?? undefined}
+          />
+        }
+      >
+        {/* The cards carry their own 24 px side margins for phones; the web column already has a gutter */}
+        <View style={styles.webBleed}>{profileBody}</View>
+      </WebPage>
+    );
+  }
+
   return (
     <ScrollView 
       style={styles.container} 
@@ -343,205 +599,7 @@ export default function ProfileScreen() {
           <Text style={styles.headerSubtitle}>{user?.email}</Text>
         </View>
       </LinearGradient>
-      
-      {/* BANNER: SOCIO O NO SOCIO */}
-      {profile?.is_socio ? (
-        // CARNET DIGITAL (SI ES SOCIO) - Siempre visible si es socio
-        <View style={styles.card}>
-          <LinearGradient
-            colors={yunke.gradientHeader}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.cardGradient}
-          >
-            {/* Franja dorada superior */}
-            <View style={styles.cardGoldBar} />
-
-            <View style={styles.cardHeader}>
-              <View>
-                <Text style={styles.cardClubName}>CLUB YUNKE</Text>
-                <Text style={styles.cardClubSub}>Carnet digital de socio</Text>
-              </View>
-              <View style={styles.cardCrest}>
-                <Ionicons name="star" size={22} color={yunke.gold} />
-              </View>
-            </View>
-
-            <View style={styles.cardBody}>
-              <Text style={styles.cardName}>{profile?.nombre || 'Sin nombre'} {profile?.apellido || ''}</Text>
-              <Text style={styles.cardDni}>DNI {profile?.dni || 'No registrado'}</Text>
-            </View>
-
-            <View style={styles.cardFooter}>
-              <Text style={styles.cardStatusLabel}>ESTADO</Text>
-              <View style={styles.statusBadge}>
-                <Ionicons name="checkmark-circle" size={13} color={yunke.dark} />
-                <Text style={styles.statusText}>SOCIO ACTIVO</Text>
-              </View>
-            </View>
-          </LinearGradient>
-        </View>
-      ) : showMembershipBanner ? (
-        // BANNER HACERSE SOCIO (SI NO ES SOCIO Y FLAG ESTÁ HABILITADO)
-        <View style={styles.bannerCard}>
-          <LinearGradient
-            colors={yunke.gradientRed}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.bannerGradient}
-          >
-            <Ionicons name="star" size={36} color={yunke.white} style={{ marginBottom: 12 }} />
-            <Text style={styles.bannerTitle}>¡Aún no eres socio!</Text>
-            <Text style={styles.bannerText}>Hazte socio del Club Yunke para disfrutar de beneficios, apoyar al club y obtener tu carnet digital.</Text>
-            <Pressable style={styles.payButton} onPress={handlePagarCuota} disabled={loadingPago}>
-              {loadingPago ? <ActivityIndicator color={yunke.white} /> : <Text style={styles.payButtonText}>Pagar Cuota Anual</Text>}
-            </Pressable>
-          </LinearGradient>
-        </View>
-      ) : null}
-
-      {/* APARIENCIA: 3-state theme toggle (system -> light -> dark -> system) */}
-      <Text style={styles.sectionTitle}>APARIENCIA</Text>
-      <Pressable
-        style={styles.menuRow}
-        onPress={() => setMode(mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system')}
-      >
-        <View style={styles.menuIconContainer}>
-          <Ionicons
-            name={mode === 'system' ? 'contrast-outline' : mode === 'light' ? 'sunny-outline' : 'moon-outline'}
-            size={18}
-            color={colors.primaryLight}
-          />
-        </View>
-        <View style={styles.menuTextContainer}>
-          <Text style={styles.menuText}>Tema</Text>
-          <Text style={styles.menuSubtext}>
-            {mode === 'system' ? 'Automático (sistema)' : mode === 'light' ? 'Claro' : 'Oscuro'}
-          </Text>
-        </View>
-        <Ionicons name="sync-outline" size={18} color={colors.textTertiary} />
-      </Pressable>
-
-      {/* DATOS PERSONALES */}
-      <Text style={styles.sectionTitle}>CUENTA</Text>
-      <Pressable style={styles.menuRow} onPress={() => router.push('/edit-profile')}>
-        <View style={styles.menuIconContainer}>
-          <Ionicons name="person-outline" size={18} color={colors.primaryLight} />
-        </View>
-        <View style={styles.menuTextContainer}>
-          <Text style={styles.menuText}>Datos Personales</Text>
-          <Text style={styles.menuSubtext}>{profile?.nombre || 'Sin nombre'} {profile?.apellido || ''}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-      </Pressable>
-
-      {/* SEGURIDAD */}
-      <Text style={styles.sectionTitle}>SEGURIDAD</Text>
-      <Pressable style={styles.menuRow} onPress={handleResetPassword}>
-        <View style={styles.menuIconContainer}>
-          <Ionicons name="lock-closed-outline" size={18} color={colors.primaryLight} />
-        </View>
-        <Text style={styles.menuText}>Restablecer contraseña</Text>
-        <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-      </Pressable>
-
-      {/* Admin tools are mobile-only for now: on web, admins only see a note */}
-      {isAdmin && Platform.OS === 'web' && (
-        <View>
-          <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
-          <View style={styles.menuRow}>
-            <View style={styles.menuIconContainer}>
-              <Ionicons name="phone-portrait-outline" size={18} color={colors.primaryLight} />
-            </View>
-            <Text style={styles.menuText}>La administración está disponible en la app móvil.</Text>
-          </View>
-        </View>
-      )}
-
-      {/* MENÚ DE ADMINISTRACIÓN (Solo visible si tiene permiso ver_admin) */}
-      {isAdmin && Platform.OS !== 'web' && (
-        <View>
-          <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
-          
-          <Pressable style={styles.menuRow} onPress={() => router.push('/admin/players')}>
-            <View style={[styles.menuIconContainer, styles.menuIconRed]}>
-              <Ionicons name="people-outline" size={18} color={yunke.red} />
-            </View>
-            <Text style={styles.menuText}>Gestionar Plantilla</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => router.push('/admin/matches')}>
-            <View style={[styles.menuIconContainer, styles.menuIconRed]}>
-              <Ionicons name="calendar-outline" size={18} color={yunke.red} />
-            </View>
-            <Text style={styles.menuText}>Gestionar Partidos</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => router.push('/admin/sponsors')}>
-            <View style={[styles.menuIconContainer, styles.menuIconRed]}>
-              <Ionicons name="business-outline" size={18} color={yunke.red} />
-            </View>
-            <Text style={styles.menuText}>Gestionar Sponsors</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-          </Pressable>
-
-          <Pressable style={styles.menuRow} onPress={() => router.push('/admin/benefits')}>
-            <View style={[styles.menuIconContainer, styles.menuIconGold]}>
-              <Ionicons name="gift-outline" size={18} color={yunke.gold} />
-            </View>
-            <Text style={styles.menuText}>Gestionar Beneficios</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-          </Pressable>
-
-          {canTakeAttendance && (
-            <Pressable style={styles.menuRow} onPress={() => router.push('/attendance')}>
-              <View style={[styles.menuIconContainer, styles.menuIconRed]}>
-                <Ionicons name="clipboard-outline" size={18} color={yunke.red} />
-              </View>
-              <Text style={styles.menuText}>Tomar Asistencia</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-            </Pressable>
-          )}
-
-          {canManageRoles && (
-            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/roles')}>
-              <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
-                <Ionicons name="shield-checkmark-outline" size={18} color={colors.primaryLight} />
-              </View>
-              <Text style={styles.menuText}>Gestionar Roles</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-            </Pressable>
-          )}
-
-          {canManagePermissions && (
-            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/permissions')}>
-              <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
-                <Ionicons name="key-outline" size={18} color={colors.primaryLight} />
-              </View>
-              <Text style={styles.menuText}>Gestionar Permisos</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-            </Pressable>
-          )}
-
-          {canManageRoles && (
-            <Pressable style={styles.menuRow} onPress={() => router.push('/admin/users')}>
-              <View style={[styles.menuIconContainer, { backgroundColor: yunke.primary + '20' }]}>
-                <Ionicons name="people-circle-outline" size={18} color={colors.primaryLight} />
-              </View>
-              <Text style={styles.menuText}>Gestionar Usuarios</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-            </Pressable>
-          )}
-        </View>
-      )}
-
-      {/* CERRAR SESIÓN */}
-      <Pressable style={styles.signOutButton} onPress={handleSignOut}>
-        <Ionicons name="log-out-outline" size={18} color={yunke.red} />
-        <Text style={styles.signOutText}>Cerrar Sesión</Text>
-      </Pressable>
+      {profileBody}
     </ScrollView>
   );
 }
@@ -561,6 +619,12 @@ const createStyles = (theme: ThemePalette) =>
     width: 100,
     height: 100,
   },
+  webAuthCard: {
+    backgroundColor: theme.card,
+    borderRadius: 20,
+    paddingVertical: 28,
+  },
+  webBleed: { marginHorizontal: -24, marginTop: -20 },
   authContent: {
     paddingHorizontal: 24,
     paddingTop: 30,
