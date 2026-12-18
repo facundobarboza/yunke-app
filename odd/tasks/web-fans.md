@@ -16,7 +16,7 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - T1 [S2] inline: web-safe session storage in the Supabase client; web export passes. Status: done (see Log L3).
 - T2 [S4] inline: admin and attendance gated on web (hidden entries + notice). Status: done, browser check in T4 (see Log L4).
 - T3 [S3] inline: avatar upload in edit profile works on web (no `expo-file-system/legacy` on web). Status: done, verified end to end (see Log L15-L16).
-- T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: in progress, public screens, login, session persistence and edit profile pass (see Log L7-L8); native check of the team route pending.
+- T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: done, public screens, login, session persistence and edit profile pass (see Log L7-L8); native check of the team route done on the iOS simulator (see Log L24).
 - T5 [S5] inline: web home mockup to agree the visual direction. Status: done, approved by user (L11-L12).
 - T6 [S5] inline: move home data fetching into shared hooks/queries. Status: done (see Log L13).
 - T7 [S5] inline: web layout shell + web home per the agreed mockup. Status: done (cf828df, a774168).
