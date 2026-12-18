@@ -51,7 +51,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "e2e": "maestro test .maestro"
+    "e2e": "maestro test .maestro",
+    "typecheck": "tsc --noEmit"
   },
   "private": true,
   "jest": {
