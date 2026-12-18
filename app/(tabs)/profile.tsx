@@ -444,8 +444,21 @@ export default function ProfileScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
       </Pressable>
 
+      {/* Admin tools are mobile-only for now: on web, admins only see a note */}
+      {isAdmin && Platform.OS === 'web' && (
+        <View>
+          <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
+          <View style={styles.menuRow}>
+            <View style={styles.menuIconContainer}>
+              <Ionicons name="phone-portrait-outline" size={18} color={colors.primaryLight} />
+            </View>
+            <Text style={styles.menuText}>La administración está disponible en la app móvil.</Text>
+          </View>
+        </View>
+      )}
+
       {/* MENÚ DE ADMINISTRACIÓN (Solo visible si tiene permiso ver_admin) */}
-      {isAdmin && (
+      {isAdmin && Platform.OS !== 'web' && (
         <View>
           <Text style={styles.sectionTitle}>ADMINISTRACIÓN</Text>
           

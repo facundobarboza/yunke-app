@@ -30,6 +30,7 @@ import {
   useJugadoresCategoria,
 } from '../src/hooks/useAsistencia';
 import { useAuth } from '../src/hooks/useAuth';
+import { MobileOnly } from '../src/components/MobileOnly';
 import { RequirePermission } from '../src/components/RequirePermission';
 import type { AttendanceState, JugadorAsistencia as Jugador } from '../src/lib/queries/asistencias';
 
@@ -354,9 +355,11 @@ function AttendanceContent() {
 // ---------------------------------------------------------------------------
 export default function AttendanceScreen() {
   return (
-    <RequirePermission permission="tomar_asistencia">
-      <AttendanceContent />
-    </RequirePermission>
+    <MobileOnly>
+      <RequirePermission permission="tomar_asistencia">
+        <AttendanceContent />
+      </RequirePermission>
+    </MobileOnly>
   );
 }
 

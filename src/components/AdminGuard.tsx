@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { type ReactNode } from 'react';
+import { MobileOnly } from './MobileOnly';
 import { RequirePermission } from './RequirePermission';
 
 interface AdminGuardProps {
@@ -13,5 +14,10 @@ interface AdminGuardProps {
 }
 
 export function AdminGuard({ permission, children }: AdminGuardProps) {
-  return <RequirePermission permission={permission}>{children}</RequirePermission>;
+  // Admin tools are mobile-only for now: web shows a notice instead
+  return (
+    <MobileOnly>
+      <RequirePermission permission={permission}>{children}</RequirePermission>
+    </MobileOnly>
+  );
 }

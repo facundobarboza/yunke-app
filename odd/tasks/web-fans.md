@@ -14,7 +14,7 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 ## Tasks
 
 - T1 [S2] inline: web-safe session storage in the Supabase client; web export passes. Status: done (see Log L3).
-- T2 [S4] inline: admin and attendance gated on web (hidden entries + notice). Status: pending.
+- T2 [S4] inline: admin and attendance gated on web (hidden entries + notice). Status: done, browser check in T4 (see Log L4).
 - T3 [S3] inline: avatar upload in edit profile works on web (no `expo-file-system/legacy` on web). Status: pending.
 - T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: pending.
 - T5 [S5] inline: responsive layout for wide screens. Status: pending.
@@ -24,3 +24,4 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - L1 (2026-12-18, user): "vamos con el alcance para hinchas y socios de momento. Mas adelante vemos lo del panel de admin"
 - L2: Baseline: `npx expo export -p web` bundles (client and server) but static rendering crashes in `supabase.auth` init via `SecureStore.getItemAsync` (no web implementation). datetimepicker and `expo-file-system/legacy` do not break the bundle; datetimepicker is only used in attendance and admin forms (out of scope). Every admin screen is wrapped in `AdminGuard`; attendance uses `RequirePermission` directly. Pending later: hosting target (EAS Hosting or other), reset-password link handling on web.
 - L3: T1 done. `src/lib/auth/sessionStorage.ts` (SecureStore, native) + `sessionStorage.web.ts` (localStorage; empty store when `window` is undefined during static rendering). `src/supabase.ts` uses `authSessionStorage` and turns `autoRefreshToken` off only during server rendering. `npx expo export -p web` now exports 31 HTML pages; tsc and lint clean. Session persistence in a real browser is checked in T4.
+- L4: T2 done. New `src/components/MobileOnly.tsx` (children on native; on web a "Disponible solo en la app" notice with "Volver al perfil"). `AdminGuard` (all 13 admin screens) and `app/attendance.tsx` wrap their guard in it. Profile: admin menu hidden on web; admins see a one-line note instead. tsc and lint clean. T1 also fixes the Metro dev server crash on web requests (engram #985).
