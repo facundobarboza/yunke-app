@@ -10,38 +10,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFeatureFlag } from '../../src/hooks/useFeatureFlag';
-import { supabase } from '../../src/supabase';
+import { useHomeData } from '../../src/hooks/useHomeData';
+import type { HomeCategoria, HomePartido, HomeSponsor } from '../../src/lib/queries/home';
 
 const { width } = Dimensions.get('window');
 
 // Foto fija de la camiseta del club — vive como asset porque es intencionalmente estática
 const HEADER_IMAGE = require('../../assets/images/home-header.jpeg');
 
-type Partido = {
-  id: string;
-  fecha: string;
-  rival: string;
-  es_local: boolean;
-  competicion: string | null;
-  ubicacion: string | null;
-  categoria_id: number | null;
-  escudo_url: string | null;
-  categoria_nombre: string | null;
-};
+type Partido = HomePartido;
+type Sponsor = HomeSponsor;
+type Categoria = HomeCategoria;
 
-type Sponsor = {
-  id: string;
-  nombre: string;
-  logo_url: string | null;
-  portada_url: string | null;
-};
-
-type Categoria = {
-  id: number;
-  nombre: string;
-  foto_url: string | null;
-  jugadores_count?: number;
-};
+// Stable fallbacks so effects that depend on these lists don't rerun every render
+const NO_PARTIDOS: Partido[] = [];
+const NO_SPONSORS: Sponsor[] = [];
+const NO_CATEGORIAS: Categoria[] = [];
 
 /** "RRGGBB" hex -> rgba string, for translucent gradient overlays */
 const withOpacity = (hex: string, opacity: number) => {
@@ -64,76 +48,21 @@ export default function HomeScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [proximosPartidos, setProximosPartidos] = useState<Partido[]>([]);
-  const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading, refetch } = useHomeData();
+  const proximosPartidos = data?.proximosPartidos ?? NO_PARTIDOS;
+  const categorias = data?.categorias ?? NO_CATEGORIAS;
+  const sponsors = data?.sponsors ?? NO_SPONSORS;
   const router = useRouter();
   const { isEnabled: showMembershipBanner } = useFeatureFlag('show_membership_banner');
 
   const flatListRef = useRef<FlatList>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  const cargarDatos = useCallback(async () => {
-    setLoading(true);
-
-    // Cargar categorías por separado
-    const { data: categoriasData } = await supabase
-      .from('categorias')
-      .select('id, nombre');
-
-    const categoriasMap = new Map<number, string>();
-    if (categoriasData) {
-      categoriasData.forEach((cat) => categoriasMap.set(cat.id, cat.nombre));
-    }
-
-    // Cargar categorías con conteo de jugadores para las tarjetas
-    const { data: catsConCount } = await supabase
-      .from('categorias')
-      .select('id, nombre, foto_url');
-
-    if (catsConCount) {
-      const counts = await Promise.all(
-        catsConCount.map(async (cat) => {
-          const { count } = await supabase
-            .from('jugadores')
-            .select('*', { count: 'exact', head: true })
-            .eq('categoria_id', cat.id)
-            .eq('is_active', true);
-          return { ...cat, jugadores_count: count ?? 0 };
-        })
-      );
-      setCategorias(counts);
-    }
-
-    const { data: partidosData } = await supabase
-      .from('partidos')
-      .select('id, fecha, rival, es_local, competicion, escudo_url, categoria_id, ubicacion')
-      .gte('fecha', new Date().toISOString())
-      .order('fecha', { ascending: true })
-      .limit(5);
-
-    // Mapear categoría_id a nombre
-    const partidosConCategoria = (partidosData || []).map((p) => ({
-      ...p,
-      categoria_nombre: p.categoria_id ? categoriasMap.get(p.categoria_id) || null : null,
-    }));
-
-    const { data: sponsorsData } = await supabase
-      .from('sponsors')
-      .select('id, nombre, logo_url, portada_url')
-      .eq('is_active', true)
-      .order('orden', { ascending: true });
-
-    setProximosPartidos(partidosConCategoria);
-    setSponsors(sponsorsData || []);
-    setLoading(false);
-  }, []);
-
+  // Refresh when the tab regains focus, as the screen did before React Query
   useFocusEffect(
     useCallback(() => {
-      cargarDatos();
-    }, [cargarDatos])
+      refetch();
+    }, [refetch])
   );
 
   // Efecto para el carrusel automático de sponsors

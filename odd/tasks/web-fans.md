@@ -17,8 +17,8 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - T2 [S4] inline: admin and attendance gated on web (hidden entries + notice). Status: done, browser check in T4 (see Log L4).
 - T3 [S3] inline: avatar upload in edit profile works on web (no `expo-file-system/legacy` on web). Status: code done (9648d40), real upload pending user OK (see Log L8).
 - T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: in progress, public screens, login, session persistence and edit profile pass (see Log L7-L8); native check of the team route pending.
-- T5 [S5] inline: web home mockup to agree the visual direction. Status: in progress.
-- T6 [S5] inline: move home data fetching into shared hooks/queries. Status: pending.
+- T5 [S5] inline: web home mockup to agree the visual direction. Status: done, approved by user (L11-L12).
+- T6 [S5] inline: move home data fetching into shared hooks/queries. Status: done (see Log L13).
 - T7 [S5] inline: web layout shell + web screens per the agreed mockup. Status: pending.
 
 ## Log
@@ -34,3 +34,5 @@ Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo exp
 - L9 (2026-12-18, user): "no me gusta que la web se vea como una app adaptada a una web, deberiamos cambiar el diseño para web. Como lo ves?" Proposed A (responsive), B (own web design in the same Expo project, shared hooks), C (separate site); recommended B.
 - L10 (2026-12-18, user): "dale" (to: build a web home mockup first to agree the visual direction). Avatar real upload and iOS check of the team route stay pending.
 - L11 (2026-12-18): Web home mockup created as a Design canvas: https://claude.ai/artifact/3agvP2bpexFF5wfrWryHUQ (private). Direction: sticky navy top navbar (logo, Inicio/Equipos/Calendario/Beneficios/Sponsors, Ingresar + "Hacete socio"), full-width hero with the header photo and "Somos Yunke.", next-match card overlapping the hero, 4-column team grid, navy socios band with benefit cards, sponsor logo grid, footer. Brand colors and Montserrat kept. Waiting on user feedback before T6/T7.
+- L12 (2026-12-18, user): "me gusta, sigamos asi"
+- L13: T6 done. `src/lib/queries/home.ts` (`getHomeData`: categories with active player counts, next 5 matches with category name, active sponsors; the three base queries now run in parallel; errors resolve to empty lists) + `src/hooks/useHomeData.ts` (React Query key `['home']`). Native home uses it and refetches on focus as before; stable empty fallbacks keep the sponsor carousel effect from rerunning. tsc and lint clean; home verified in the browser, same content.
