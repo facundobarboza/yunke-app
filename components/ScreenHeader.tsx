@@ -39,7 +39,7 @@ export function ScreenHeader({
       )}
       <View style={styles.titleContainer}>
         <Text style={styles.title}>{title}</Text>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
       {rightAction && <View style={styles.rightAction}>{rightAction}</View>}
     </LinearGradient>
@@ -64,9 +64,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_500Medium',
     color: yunke.white,
   },
-  titleContainer: {
-    flex: 1,
-  },
+  // No flex: 1 here. In an auto-height header it resolves to 0 height on native
+  // (RN 0.88), which hid the title and subtitle.
+  titleContainer: {},
   title: {
     fontSize: 26,
     fontFamily: 'Montserrat_900Black',
