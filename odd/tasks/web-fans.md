@@ -1,0 +1,26 @@
+Objective: ship a working web version of the app for fans and members (socios); the admin panel stays mobile-only for now.
+Branch: feat/web-fans (fast-forward into main when done; no PR). Delivery: one commit per task.
+Test runner: none (verify with `npx tsc --noEmit`, `npm run lint`, `npx expo export -p web` and the web dev server in a browser; native unchanged on the iOS simulator).
+
+## Specs
+
+- S1: "vamos con el alcance para hinchas y socios de momento. Mas adelante vemos lo del panel de admin"
+- S2: `npx expo export -p web` succeeds (today it fails: `TypeError: n.default.getValueWithKeyAsync is not a function`, from `expo-secure-store` in `src/supabase.ts` during static rendering in Node). Assumption: keep `web.output: "static"` for SEO on public pages.
+- S3: Fans and members can use on web what they use on the phone: home, calendar, team, player, sponsor, benefits, login/profile and edit profile (including the avatar upload).
+- S4: Admin screens (`app/admin/*`) and attendance (`app/attendance.tsx`, staff only) are out of scope on web. Assumption: on web their profile menu entries are hidden and the screens show a "available only in the mobile app" notice instead of breaking.
+- S5: Layout adapts to wide screens (desktop and iPad): content with a max width and centered, 2-3 column grids for lists (sponsors, benefits, players), navigation suited to wide screens (Router 58 `Tabs` `tabBarPosition`). Breakpoints by width, not by platform.
+- S6: Native behavior (iOS/Android) stays unchanged.
+
+## Tasks
+
+- T1 [S2] inline: web-safe session storage in the Supabase client; web export passes. Status: done (see Log L3).
+- T2 [S4] inline: admin and attendance gated on web (hidden entries + notice). Status: pending.
+- T3 [S3] inline: avatar upload in edit profile works on web (no `expo-file-system/legacy` on web). Status: pending.
+- T4 [S3] inline: browser smoke test of every fan/member screen; fix what breaks. Status: pending.
+- T5 [S5] inline: responsive layout for wide screens. Status: pending.
+
+## Log
+
+- L1 (2026-12-18, user): "vamos con el alcance para hinchas y socios de momento. Mas adelante vemos lo del panel de admin"
+- L2: Baseline: `npx expo export -p web` bundles (client and server) but static rendering crashes in `supabase.auth` init via `SecureStore.getItemAsync` (no web implementation). datetimepicker and `expo-file-system/legacy` do not break the bundle; datetimepicker is only used in attendance and admin forms (out of scope). Every admin screen is wrapped in `AdminGuard`; attendance uses `RequirePermission` directly. Pending later: hosting target (EAS Hosting or other), reset-password link handling on web.
+- L3: T1 done. `src/lib/auth/sessionStorage.ts` (SecureStore, native) + `sessionStorage.web.ts` (localStorage; empty store when `window` is undefined during static rendering). `src/supabase.ts` uses `authSessionStorage` and turns `autoRefreshToken` off only during server rendering. `npx expo export -p web` now exports 31 HTML pages; tsc and lint clean. Session persistence in a real browser is checked in T4.
