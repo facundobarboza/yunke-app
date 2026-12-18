@@ -21,6 +21,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: isDark ? colors.tabIconSelected : colors.red,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
+          // Web navigates with WebNavbar instead of a bottom tab bar
+          ...(Platform.OS === 'web' ? { display: 'none' as const } : null),
           backgroundColor: tabBarBackground,
           ...(isDark
             ? { borderTopWidth: 1, borderTopColor: colors.border }

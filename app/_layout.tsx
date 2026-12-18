@@ -11,9 +11,10 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
+import { WebNavbar } from '@/src/components/web/WebNavbar';
 import { AuthProvider } from '@/src/contexts/AuthContext';
 import { AppThemeProvider, useThemeContext } from '@/src/contexts/ThemeContext';
 
@@ -75,6 +76,8 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <View style={{ flex: 1 }}>
+          {/* Web: top navigation replaces the bottom tab bar */}
+          {Platform.OS === 'web' && <WebNavbar />}
           <Stack
             screenOptions={{
               headerShown: false,
