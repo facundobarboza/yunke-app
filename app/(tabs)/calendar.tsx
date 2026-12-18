@@ -170,7 +170,7 @@ export default function CalendarScreen() {
               <Ionicons name="time-outline" size={11} color={colors.textSecondary} style={{ marginLeft: 6 }} />
               <Text style={styles.footerText}>{formatearHora(item.fecha)}</Text>
             </View>
-            {item.ubicacion && (
+            {!!item.ubicacion && (
               <View style={styles.footerInfo}>
                 <Ionicons name="location-outline" size={11} color={colors.textSecondary} />
                 <Text style={styles.footerText} numberOfLines={1}>{item.ubicacion}</Text>

@@ -353,7 +353,7 @@ export default function HomeScreen() {
                     style={styles.categoryCard}
                     onPress={() => router.push({ pathname: '/team', params: { categoria: cat.id } })}
                   >
-                    {cat.foto_url && (
+                    {!!cat.foto_url && (
                       <Image
                         source={{ uri: cat.foto_url }}
                         style={StyleSheet.absoluteFill}

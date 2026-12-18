@@ -83,7 +83,7 @@ export default function PlayerDetailScreen() {
             <Text style={styles.playerCategory}>{jugador.categoria?.nombre}</Text>
           </View>
           
-          {jugador.instagram && (
+          {!!jugador.instagram && (
             <Pressable style={styles.instagramBtn} onPress={() => openInstagram(jugador.instagram!)}>
               <Ionicons name="logo-instagram" size={16} color={yunke.white} />
               <Text style={styles.instagramText}>@{jugador.instagram}</Text>
@@ -118,7 +118,7 @@ export default function PlayerDetailScreen() {
       </View>
 
       {/* INFO ADICIONAL */}
-      {jugador.nacionalidad && (
+      {!!jugador.nacionalidad && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Información</Text>
           <View style={styles.bioCard}>
@@ -131,7 +131,7 @@ export default function PlayerDetailScreen() {
       )}
 
       {/* BIO / DESCRIPCIÓN */}
-      {jugador.descripcion && (
+      {!!jugador.descripcion && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Sobre el jugador</Text>
           <View style={styles.bioCard}>

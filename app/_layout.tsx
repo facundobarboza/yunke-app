@@ -1,5 +1,6 @@
 import {
   Montserrat_400Regular,
+  Montserrat_500Medium,
   Montserrat_600SemiBold,
   Montserrat_700Bold,
   Montserrat_900Black,
@@ -38,6 +39,7 @@ export default function RootLayout() {
 
   const [montserratLoaded] = useMontserrat({
     Montserrat_400Regular,
+    Montserrat_500Medium,
     Montserrat_600SemiBold,
     Montserrat_700Bold,
     Montserrat_900Black,

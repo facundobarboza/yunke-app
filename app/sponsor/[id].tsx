@@ -85,7 +85,7 @@ export default function SponsorDetailScreen() {
         </View>
 
         {/* DESCRIPCIÓN */}
-        {sponsor.descripcion && (
+        {!!sponsor.descripcion && (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Sobre nosotros</Text>
             <Text style={styles.descriptionText}>{sponsor.descripcion}</Text>
@@ -97,19 +97,19 @@ export default function SponsorDetailScreen() {
 
         {/* INFORMACIÓN DE CONTACTO */}
         <View style={styles.infoGroup}>
-          {sponsor.direccion && (
+          {!!sponsor.direccion && (
             <View style={styles.infoRow}>
               <Ionicons name="location-outline" size={20} color={yunke.red} />
               <Text style={styles.infoText}>{sponsor.direccion}</Text>
             </View>
           )}
-          {sponsor.horarios && (
+          {!!sponsor.horarios && (
             <View style={styles.infoRow}>
               <Ionicons name="time-outline" size={20} color={yunke.red} />
               <Text style={styles.infoText}>{sponsor.horarios}</Text>
             </View>
           )}
-          {sponsor.telefono && (
+          {!!sponsor.telefono && (
             <View style={styles.infoRow}>
               <Ionicons name="call-outline" size={20} color={yunke.red} />
               <Text style={styles.infoText}>{sponsor.telefono}</Text>
@@ -139,21 +139,21 @@ export default function SponsorDetailScreen() {
 
         {/* REDES Y WEB */}
         <View style={styles.infoGroup}>
-          {sponsor.instagram && (
+          {!!sponsor.instagram && (
             <Pressable style={styles.infoRow} onPress={() => openLink(sponsor.instagram!)}>
               <Ionicons name="logo-instagram" size={20} color={colors.primaryLight} />
               <Text style={[styles.infoText, styles.linkText]}>Instagram</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} style={{ marginLeft: 'auto' }} />
             </Pressable>
           )}
-          {sponsor.facebook && (
+          {!!sponsor.facebook && (
             <Pressable style={styles.infoRow} onPress={() => openLink(sponsor.facebook!)}>
               <Ionicons name="logo-facebook" size={20} color={colors.primaryLight} />
               <Text style={[styles.infoText, styles.linkText]}>Facebook</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} style={{ marginLeft: 'auto' }} />
             </Pressable>
           )}
-          {sponsor.web_url && (
+          {!!sponsor.web_url && (
             <Pressable style={styles.infoRow} onPress={() => openLink(sponsor.web_url!)}>
               <Ionicons name="globe-outline" size={20} color={colors.primaryLight} />
               <Text style={[styles.infoText, styles.linkText]}>Sitio Web Oficial</Text>

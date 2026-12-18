@@ -57,12 +57,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="team"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
         name="calendar"
         options={{
           title: 'Calendario',

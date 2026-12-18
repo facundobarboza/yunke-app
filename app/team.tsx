@@ -10,7 +10,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../src/supabase';
+import { supabase } from '../src/supabase';
 
 type Categoria = {
   id: number;
@@ -101,7 +101,7 @@ export default function TeamScreen() {
         
         <View style={styles.playerInfo}>
           <Text style={styles.playerName}>{item.nombre} {item.apellido || ''}</Text>
-          {item.posicion && (
+          {!!item.posicion && (
             <View style={styles.positionContainer}>
               <Ionicons name="football-outline" size={12} color={colors.textSecondary} />
               <Text style={styles.playerPosition}>{item.posicion}</Text>
@@ -127,6 +127,9 @@ export default function TeamScreen() {
       <ScreenHeader
         title="Plantel"
         subtitle="Conocé a nuestros jugadores"
+        showBack
+        // On web the page can be opened directly, with no history to go back to
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
 
       {/* Selector de Categorías */}
@@ -162,7 +165,7 @@ export default function TeamScreen() {
         data={jugadores}
         keyExtractor={(item) => item.id}
         renderItem={renderJugador}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom, paddingTop: 10 }}
+        contentContainerStyle={{ paddingBottom: 24 + insets.bottom, paddingTop: 10 }}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           !loading ? (
